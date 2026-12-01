@@ -15,13 +15,14 @@ const OVERLAY_LAYER_PROTOCOL = `${OVERLAY_LAYER_KEY}://`
 describe("> service.ts", () => {
   describe("> UserLayerService", () => {
 
+    const glob = globalThis as Record<string, unknown>
     let setCustomRouteSpy: jasmine.Spy
     let ngLayerTuneOrig: unknown
 
     beforeEach(() => {
       // processRemoteNii -> getShader reads these off globalThis['ngLayerTune']
-      ngLayerTuneOrig = (globalThis as Record<string, unknown>)['ngLayerTune']
-      ;(globalThis as Record<string, unknown>)['ngLayerTune'] = {
+      ngLayerTuneOrig = glob['ngLayerTune']
+      glob['ngLayerTune'] = {
         parseColorMapFromStr: (cm: string) => cm,
         encodeShader: () => "",
       }
@@ -64,7 +65,7 @@ describe("> service.ts", () => {
     })
 
     afterEach(() => {
-      ;(globalThis as Record<string, unknown>)['ngLayerTune'] = ngLayerTuneOrig
+      glob['ngLayerTune'] = ngLayerTuneOrig
     })
 
     it("> can be init", () => {

@@ -67,8 +67,20 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
   @Input("ng-layer-ctl-meta")
   meta: MetaV1Schema
 
+  _type: "image" | "segmentation" = "image"
+
   @Input("ng-layer-ctl-type")
-  type: string = "image"
+  set type(value: string){
+    if (value === "segmentation") {
+      this._type = value
+    } else {
+      this._type = "image"
+    }
+  }
+
+  get type(){
+    return this._type
+  }
 
   @Input("ng-layer-ctl-insert-index")
   insertIndex = 1
@@ -280,8 +292,8 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
       position[1] -= 10
     }
 
-    if (!!this.info && (!position || !orientation)) {
-      const { scales } = this.info
+    const scales = this.info?.scales
+    if (!!scales && (!position || !orientation)) {
       const scale = scales[0]
       const sizeInNm = [0, 1, 2].map(idx => scale.size[idx] * scale.resolution[idx])
       const _m = Array.from(m) as number[]

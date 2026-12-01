@@ -96,6 +96,32 @@ async function findViewAsCpn(voi: Feature): Promise<VolumesViewAs[]> {
           text: `Uncertainty-Aware Contour Proposal Networks for Cell Segmentation in Multi-Modality High-Resolution Microscopy Images`
         },
       ]
+    },
+    {
+      label: "experimental segmentation",
+      type: "volumes",
+      volumes: [
+        voi.ngVolume,
+        {
+          info: {
+            type: 'segmentation'
+          },
+          transform: meta.transform,
+          url: `${baseUrl}/tiamat-dev-deploy/internal/ng/bigbrains/tiamat-internal/ng/layers/20261201/B20_${sectionIdStr}.ome.zarr::pipelines/B20/bb1um_layers.json`,
+          meta: {
+            version: 1,
+            bestViewPoints: [{
+              type: "enclosed",
+              points: BIGBRAIN_XZ.map(([x, z]) => ({
+                type: "point",
+                value: [x, realYDis, z]
+              }))
+            }]
+          },
+          format: "neuroglancer-precomputed",
+          insertIndex: 2
+        }
+      ]
     }
   ]
 }
