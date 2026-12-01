@@ -357,7 +357,7 @@ export class UserLayerService implements OnDestroy {
   )
   async processOverlayPath(source: string) {
     const strippedSrcs = source.replace(OVERLAY_LAYER_PROTOCOL, "")
-    this.routerSvc.setCustomRoute(OVERLAY_LAYER_KEY, strippedSrcs)
+    this.routerSvc.setCustomRoute(OVERLAY_LAYER_KEY, strippedSrcs.replace(/::/g, "__dblcol__"))
     const srcs = strippedSrcs
       .split(OVERLAY_LAYER_SEP)
       .map(src => src.replace(/__dblcol__/g, "::"))
