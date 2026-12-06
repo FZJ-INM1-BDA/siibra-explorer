@@ -27,7 +27,7 @@ import { OnlyShowNewestParc } from "../sapiViews/core/parcellation/onlyShowNewes
 import { AtlasViewerRouterModule } from "src/routerModule";
 import { FlashDirective } from "src/util/directives/flash.directive";
 import { ExperimentalFlagDirective } from "src/experimental/experimental-flag.directive";
-import { AggregteTotalByNamesPipe, AtlasMapReducerXform, CurrentAtlasMapReduceXform, FeatureCategoryBanFilePipe, GatherMapGrpClassifersPipe, MapGridReducerPipe, MapToSpacesPipe, ReducedMapGroup } from "./mapReducer.pipe";
+import { AggregteTotalByNamesPipe, AtlasMapReducerXform, CurrentAtlasMapReduceXform, FeatureCategoryBanFilePipe, MapGridReducerPipe, MapToSpacesPipe, ReducedMapGroup } from "./mapReducer.pipe";
 import { DatasetAggregator } from "src/features/datasetAggregator.directive";
 import { FeatureModule } from "src/features";
 import { ListDirective } from "src/features/list/list.directive";
@@ -62,7 +62,6 @@ const onlyShowNewestPipe = new OnlyShowNewestParc()
     ExperimentalFlagDirective,
     AtlasMapReducerXform,
     CurrentAtlasMapReduceXform,
-    GatherMapGrpClassifersPipe,
     MapGridReducerPipe,
     MapToSpacesPipe,
     DatasetAggregator,

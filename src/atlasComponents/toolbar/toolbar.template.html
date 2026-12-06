@@ -1,18 +1,6 @@
 <ng-template [ngIf]="view$ | async" let-view>
 
     <section class="nav-bar">
-        <ng-template sxplrExperimentalFlag [deprecated]="true"
-            sxplr-switch
-            #searchSwitch="sxplrSwitch">
-        <button mat-icon-button
-            class="sxplr-pe-all"
-            [color]="(searchSwitch.switchState$ | async) ? 'primary' : 'default'"
-            (click)="searchSwitch.toggle()"
-            [matTooltip]="ICON_LABELS.SEARCH"
-            >
-            <mat-icon>search</mat-icon>
-        </button>
-        </ng-template>
         <button mat-icon-button
             class="sxplr-pe-all"
             sxplr-switch
@@ -140,7 +128,7 @@
                             <mat-action-list class="sxplr-p-0">
 
                                 <button mat-list-item
-                                    class="long-button"
+                                    class="long-button sxplr-custom-cmp ftb-tb"
                                     *cdkVirtualFor="let feature of ds; let last = last"
                                     (click)="selectFeature(feature)">
                                     
@@ -165,359 +153,26 @@
             </section>
         }
 
-        <ng-template [ngIf]="(searchSwitch.switchState$ | async) || !!(view.selectedFeature)">
+        <ng-template [ngIf]="!!view.selectedFeature">
             <section class="sxplr-pe-all mat-elevation-z4 my-card sxplr-custom-cmp bg section-find">
 
                 <!-- header -->
                 <h5>
-                    <ng-template sxplrExperimentalFlag [experimental]="true">
                     <span>Selected feature</span>
-                    </ng-template>
-
-                    <ng-template sxplrExperimentalFlag [deprecated]="true">
-                    <span>{{ ICON_LABELS.SEARCH }}</span>
-                    </ng-template>
-                    
 
                     <button mat-icon-button
                         color="warn"
                         class="close-panel"
-                        (click)="clearSelectedFeature(); searchSwitch.close()">
+                        (click)="clearSelectedFeature()">
                         <mat-icon>close</mat-icon>
                     </button>
                 </h5>
 
                 <mat-divider></mat-divider>
                 
-                <!-- switch directives -->
-                <ng-template sxplr-switch #ptAsgmtSwitch="sxplrSwitch" [sxplr-switch-state]="false"></ng-template>
-                <ng-template sxplr-switch #spatialFeatureSwitch="sxplrSwitch" [sxplr-switch-state]="false"></ng-template>
-                <ng-template sxplr-switch #regionallFeatureSwitch="sxplrSwitch" [sxplr-switch-state]="false"></ng-template>
-                <ng-template sxplr-switch #connFeatureSwitch="sxplrSwitch" [sxplr-switch-state]="false"></ng-template>
-                
-                <!-- main tmpl -->
-                <!-- single feature override -->
-                <ng-template [ngIf]="view.selectedFeature" [ngIfElse]="defaultBodyTmpl">
-
-                    <ng-template sxplrExperimentalFlag [deprecated]="true">
-                    <div class="back-btn-container">
-                        <button mat-button (click)="clearSelectedFeature()">
-                            <mat-icon>arrow_back</mat-icon>
-                            <span>back</span>
-                        </button>
-                    </div>
-                    </ng-template>
-
-                    <mat-divider></mat-divider>
-
-                    <sxplr-feature-simple-single
-                        [feature]="view.selectedFeature">
-                    </sxplr-feature-simple-single>
-                </ng-template>
-
-                <!-- default main tpl -->
-                <ng-template #defaultBodyTmpl>
-
-                    <section *ngIf="
-                        !(ptAsgmtSwitch.switchState$ | async)
-                        && !(spatialFeatureSwitch.switchState$ | async)
-                        && !(regionallFeatureSwitch.switchState$ | async)
-                        && !(connFeatureSwitch.switchState$ | async)"
-                        class="section-find-body">
-
-                        <!-- point block -->
-                        <ng-template [ngIf]="view.useViewer === 'NEHUBA'">
-                            <tpbr-viewer
-                                [tpbr-newui]="true"
-                                    [tpbr-concept]="{
-                                    template: view.selectedTemplate,
-                                    parcellation: view.selectedParcellation,
-                                    point: view.currentViewport.center
-                                }">
-                            </tpbr-viewer>
-
-                            <button mat-stroked-button
-                                class="full-width"
-                                (click)="ptAsgmtSwitch.open()">
-                                assign point
-                            </button>
-
-                            <mat-divider></mat-divider>
-                        </ng-template>
-
-                        <!-- bbox block -->
-                        <ng-template [ngIf]="view.useViewer === 'NEHUBA' && view.currentViewport.minpoint && view.currentViewport.maxpoint">
-
-                            <tpbr-viewer
-                                [tpbr-newui]="true"
-                                [tpbr-concept]="{
-                                    template: view.selectedTemplate,
-                                    bbox: [view.currentViewport.minpoint, view.currentViewport.maxpoint],
-                                }">
-
-                            </tpbr-viewer>
-                            
-                            <button mat-stroked-button
-                                class="full-width"
-                                (click)="spatialFeatureSwitch.open()">
-                                <ng-template sxplrExperimentalFlag [experimental]="false">explore</ng-template>
-                                spatial features
-                            </button>
-                        </ng-template>
-
-                        <!-- region block -->
-                        <ng-template [ngIf]="view.selectedRegions.length === 1">
-                            <mat-divider></mat-divider>
-
-                            <tpbr-viewer
-                                [tpbr-newui]="true"
-                                [tpbr-concept]="{
-                                    parcellation: view.selectedParcellation,
-                                    region: view.selectedRegions[0]
-                                }">
-                            </tpbr-viewer>
-
-                            <button mat-stroked-button
-                                *ngIf="view.showConnectivity"
-                                class="full-width"
-                                (click)="connFeatureSwitch.open()">
-
-                                <ng-template sxplrExperimentalFlag [experimental]="true">
-                                <span class="button-title">
-                                    regional connectivities
-                                </span>
-                                <span class="button-subtitle">
-                                    structural and functional links to other regions
-                                </span>
-                                </ng-template>
-
-                                <ng-template sxplrExperimentalFlag [experimental]="false">
-                                explore regional connectivities
-                                </ng-template>
-                            </button>
-
-                            <button mat-stroked-button
-                                class="full-width"
-                                (click)="regionallFeatureSwitch.open()">
-
-                                <ng-template sxplrExperimentalFlag [experimental]="true">
-                                <span class="button-title">
-                                    regional features
-                                </span>
-                                <span class="button-subtitle">
-                                    cell density, receptor density, and other features
-                                </span>
-                                </ng-template>
-
-                                <ng-template sxplrExperimentalFlag [experimental]="false">
-                                explore regional features
-                                </ng-template>
-                                
-                                
-                            </button>
-                        </ng-template>
-
-                        <ng-template [ngIf]="view.selectedRegions.length !== 1 && view.useViewer === 'THREESURFER'">
-                            <span class="panel-content">
-                                select one and only one region to get started
-                            </span>
-                        </ng-template>
-
-                    </section>
-
-                    <!-- ptassignment -->
-                    <section *ngIf="ptAsgmtSwitch.switchState$ | async" class="section-find-body">
-                        <div class="back-btn-container">
-                            <button mat-button (click)="ptAsgmtSwitch.close()">
-                                <mat-icon>arrow_back</mat-icon>
-                                <span>back</span>
-                            </button>
-                        </div>
-
-                        <ng-template [ngTemplateOutlet]="ptAssgmtTmpl"
-                            [ngTemplateOutletContext]="{
-                                template: view.selectedTemplate,
-                                parcellation: view.selectedParcellation,
-                                point: view.currentViewport?.center | ptToSands : view.selectedTemplate.id,
-                                newUI: true
-                            }">
-
-                        </ng-template>
-                    </section>
-
-                    <!-- spatial features -->
-                    <section *ngIf="spatialFeatureSwitch.switchState$ | async" class="section-find-body">
-                        
-                        <div class="back-btn-container">
-                            <button mat-button (click)="spatialFeatureSwitch.close()">
-                                <mat-icon>arrow_back</mat-icon>
-                                <span>back</span>
-                            </button>
-                        </div>
-
-                        <ng-template [ngIf]="view.currentViewport.minpoint && view.currentViewport.maxpoint" [ngIfElse]="spatialFeatFallbackTmpl">
-
-                            <mat-divider></mat-divider>
-                            <tpbr-viewer
-                                [tpbr-newui]="true"
-                                [tpbr-concept]="{
-                                    template: view.selectedTemplate,
-                                    bbox: [view.currentViewport.minpoint, view.currentViewport.maxpoint],
-                                }">
-
-                            </tpbr-viewer>
-
-                            <mat-divider></mat-divider>
-
-                            <section class="section-content sxplr-custom-cmp darker-bg darker-text">
-
-                                <p class="text align-items-center">
-                                    <span class="panel-header">
-                                        spatial features
-                                    </span>
-                                </p>
-                                
-                                <sxplr-feature-entry
-                                    class="panel-content"
-                                    [newSpatialFeature]="true"
-                                    [template]="view.selectedTemplate"
-                                    [bbox]="bbox.bbox$ | async | getProperty : 'bbox'"
-                                    #voiFeatureEntryCmp="featureEntryCmp"
-                                    sxplr-sapiviews-core-space-boundingbox
-                                    [sxplr-sapiviews-core-space-boundingbox-space]="view.selectedTemplate"
-                                    [sxplr-sapiviews-core-space-boundingbox-spec]="[view.currentViewport.minpoint, view.currentViewport.maxpoint]"
-                                    #bbox="sxplrSapiViewsCoreSpaceBoundingBox"
-                                    #spatialFeatCmp="featureEntryCmp"
-                                    >
-                                </sxplr-feature-entry>
-                                
-                            </section>
-
-                            <div voiBbox
-                                [volumes]="voiFeatureEntryCmp.volumes$ | async"
-                                [features]="voiFeatureEntryCmp.features$ | async">
-                            </div>
-                        </ng-template>
-
-                        <ng-template #spatialFeatFallbackTmpl>
-                            boundingbox and space must be defined!
-                        </ng-template>
-                        
-                    </section>
-
-                    <!-- regional feature + connectivities -->
-                    <ng-template #regFeatFallbackTmpl>
-                        <span class="panel-content">Parcellation must be selected. One and only one region must be selected.</span>
-                    </ng-template>
-
-                    <section *ngIf="regionallFeatureSwitch.switchState$ | async" class="section-find-body">
-                        <div class="back-btn-container">
-                            <button mat-button (click)="regionallFeatureSwitch.close()">
-                                <mat-icon>arrow_back</mat-icon>
-                                <span>back</span>
-                            </button>
-                        </div>
-
-                        <ng-template
-                            [ngIf]="view.selectedParcellation && view.selectedRegions.length === 1"
-                            [ngIfElse]="regFeatFallbackTmpl">
-
-                            <tpbr-viewer
-                                [tpbr-newui]="true"
-                                [tpbr-concept]="{
-                                    parcellation: view.selectedParcellation,
-                                    region: view.selectedRegions[0]
-                                }">
-                            </tpbr-viewer>
-
-                            <mat-divider></mat-divider>
-
-                            <section class="section-content sxplr-custom-cmp darker-bg darker-text">
-
-                                <p class="text align-items-center">
-                                    <span class="panel-header">
-                                        regional features
-                                    </span>
-                                </p>
-
-                                <ng-template [ngIf]="!(regFeatCmp.busy$ | async) && (regFeatCmp.total$ | async) === 0">
-                                    <span class="panel-content">No regional features found.</span>
-                                </ng-template>
-
-                                <sxplr-feature-entry
-                                    class="panel-content"
-                                    [parcellation]="view.selectedParcellation"
-                                    [region]="view.selectedRegions[0]"
-                                    [hideConnectivity]="true"
-                                    #regFeatCmp="featureEntryCmp"
-                                    >
-                                </sxplr-feature-entry>
-                            </section>
-
-                        </ng-template>
-                        
-                    </section>
-
-                    <!-- connectivty main body -->
-                    <section *ngIf="connFeatureSwitch.switchState$ | async" class="section-find-body">
-                        <div class="back-btn-container">
-                            <button mat-button (click)="connFeatureSwitch.close()">
-                                <mat-icon>arrow_back</mat-icon>
-                                <span>back</span>
-                            </button>
-                        </div>
-                        
-                        <tpbr-viewer
-                            [tpbr-newui]="true"
-                            [tpbr-concept]="{
-                                parcellation: view.selectedParcellation,
-                                region: view.selectedRegions[0]
-                            }"
-                            [parcellation]="view.selectedParcellation"
-                            [region]="view.selectedRegions[0]"
-                            tpbr-category
-                            #tpbrCategory="tpbrCategory">
-                        </tpbr-viewer>
-
-                        <mat-divider></mat-divider>
-
-                        <section class="section-content sxplr-custom-cmp darker-bg darker-text"
-                            *ngIf="view.selectedParcellation && view.selectedRegions.length === 1; else regFeatFallbackTmpl">
-
-                            <p class="text align-items-center">
-                                <span class="panel-header">
-                                    regional connectivities
-                                </span>
-                            </p>
-                            <ng-template [ngIf]="view.showConnectivity" [ngIfElse]="noConnTmpl">
-
-                                <ng-template [ngIf]="tpbrCategory.cateogryCollections$ | async | keyvalue | filterCategory : ['connectivity']" let-connectivity>
-                                    <ng-template ngFor [ngForOf]="connectivity" let-conn>
-                                        <ng-template [ngIf]="conn.value" let-connType>
-                                            
-                                            <sxplr-features-connectivity-browser
-                                                class="panel-content sxplr-d-block"
-                                                [region]="view.selectedRegions[0]"
-                                                [sxplr-features-connectivity-browser-template]="view.selectedTemplate"
-                                                [sxplr-features-connectivity-browser-parcellation]="view.selectedParcellation"
-                                                [accordionExpanded]="true"
-                                                [types]="connType">
-                                            </sxplr-features-connectivity-browser>
-                                        </ng-template>
-                                    </ng-template>
-                                </ng-template>
-                            </ng-template>
-                        
-                        </section>
-
-
-                        <ng-template #noConnTmpl>
-                            <span class="panel-content">
-                                This template/parcellation does not support regional connectivity.
-                            </span>
-                        </ng-template>
-                    </section>
-                </ng-template>
+                <!-- feature container -->
+                <sxplr-feature-simple-single [feature]="view.selectedFeature">
+                </sxplr-feature-simple-single>
             </section>
         </ng-template>
 
@@ -539,8 +194,6 @@
             </section>
         </ng-template>
         
-        <ng-template sxplrExperimentalFlag [experimental]="true">
-
         @if(view.selectedPoint && isSands(view.selectedPoint)){
             <section class="sxplr-pe-all mat-elevation-z4 my-card sxplr-custom-cmp bg">
                 <h5>
@@ -565,8 +218,6 @@
                 </ng-template>
             </section>
         }
-
-        </ng-template>
 
         <section>
             <toolbar-widget-host></toolbar-widget-host>

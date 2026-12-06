@@ -7,6 +7,7 @@ export type ReducedMapGroup = {
   id: string
   type: 'reducedMapGrp'
   name: string
+  label: string
   maps: SxplrMap[]
   classifiers: Record<string, string>
 }
@@ -21,6 +22,7 @@ export class AtlasMapReducerXform implements PipeTransform {
     const returnArr: ReducedMapGroup[] = []
     const dfdict = defaultdict(() => [] as SxplrMap[])
     const classifiers: Record<string, Record<string, string>> = {}
+    const parcIdByKey: Record<string, string> = {}
     for (const m of maps) {
       const classifier: Record<string, string> = {}
       const parc = parcellations.find(p => p.id === m.parcellationId)
@@ -29,6 +31,12 @@ export class AtlasMapReducerXform implements PipeTransform {
       classifier['mapType'] = mapType
 
       let key = `${mapType} map`
+      // mapped parcellations (e.g. high resolution) may share mapType + versionName with the
+      // regular parcellation; keep them in their own group so they are not merged away
+      const mapped = PARC_ID_MAPPING[m.parcellationId]
+      if (mapped) {
+        key += ` - ${mapped}`
+      }
       if (parc?.versionName) {
         key += ` - ${parc.versionName}`
         classifier['version'] = parc.versionName
@@ -38,13 +46,17 @@ export class AtlasMapReducerXform implements PipeTransform {
       }
       dfdict[key].push(m)
       classifiers[key] = classifier
+      parcIdByKey[key] = m.parcellationId
     }
 
     for (const [maptype, maps] of Object.entries(dfdict)) {
+      // use the PARC_ID_MAPPING override when the parcellation is mapped, otherwise fall back to the mapType
+      const label = PARC_ID_MAPPING[parcIdByKey[maptype]] || classifiers[maptype]?.['mapType'] || maptype
       returnArr.push({
         id: maptype,
         type: 'reducedMapGrp',
         name: maptype,
+        label,
         maps,
         classifiers: classifiers[maptype] || {}
       })

@@ -22,7 +22,6 @@
         
     </ng-template>
 
-    <ng-template sxplrExperimentalFlag [experimental]="true">
     <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
     
     <!-- atlas aggregator -->
@@ -51,7 +50,7 @@
             type: null,
             options: [],
             optionTemplate: mapOptTmpl,
-            prefixTmpl: mapGridTmpl
+            prefixTmpl: mapOptPrefixTmpl
         }
     }">
     </ng-template>
@@ -95,21 +94,25 @@
         }
     </ng-template>
 
-    <!-- not used at the moment. if number of classifiers increases to more than 2 (so grid becomes untenable) using filters might be needed again -->
     <ng-template #mapOptPrefixTmpl>
-        @if(view.availableMaps | atlasMapRed : view.allParcVersions | gatherMapGrpClassifiers; as classifiers){
-            <section class="filterSection" iav-stop="mousedown click">
-                @for(clf of classifiers | keyvalue; track clf.key){
-                    <h3>{{clf.key}}</h3>
-                    <mat-button-toggle-group [name]="clf.key"
-                        multiple
-                        [hideMultipleSelectionIndicator]="true">
-                        @for(opt of clf.value; track $index){
-                            <mat-button-toggle [value]="opt">{{ opt }}</mat-button-toggle>
-                        }
-                    </mat-button-toggle-group>
+        @if(view.availableMaps | atlasMapRed : view.allParcVersions; as mapGroups){
+            <mat-action-list iav-stop="mousedown click">
+                @for(grp of mapGroups; track grp.id){
+                    <!-- version + mapType uniquely identify a map. the version is picked by the stepper,
+                    so only show the mapType options for the currently selected version (unversioned maps have no stepper) -->
+                    @if(grp.classifiers['version'] === 'unknown' || grp.classifiers['version'] === view.selectedATP.parcellation.versionName){
+                        <button mat-list-item
+                            (click)="selectSome('maps', grp.maps, regionsToRegionNames(view.selectedRegions))">
+
+                            <mat-icon matListItemIcon fontSet="fas"
+                                [fontIcon]="grp.id === (view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions)?.id ? 'fa-circle' : 'fa-none'">
+                            </mat-icon>
+
+                            <span matListItemTitle class="menu-opt-text-container">{{ grp.label }}</span>
+                        </button>
+                    }
                 }
-            </section>
+            </mat-action-list>
         }
     </ng-template>
 
@@ -132,6 +135,43 @@
     </ng-template>
 
     <ng-template #mapSuffixTmpl>
+        <ng-template [ngIf]="view.parcIsVersioned">
+
+            <!-- stop propagating mouse events, to prevent popover from disappearing -->
+            <section class="versioned-parc-ctl" iav-stop="mousedown mouseup click">
+
+                <!-- parc version button -->
+                <ng-template [ngIf]="view.selectedATP.parcellation | isNewest : view.parcellations" [ngIfThen]="mapNewestTmpl"
+                    [ngIfElse]="mapNotNewestTmpl">
+                </ng-template>
+
+                <ng-template #mapNewestTmpl>
+                    <span class="versioned-parc-ctl-btn" [matTooltip]="view.labels.NEWEST_VERSION">
+                        <button mat-icon-button disabled>
+                            <mat-icon>whatshot</mat-icon>
+                        </button>
+                    </span>
+                </ng-template>
+
+                <ng-template #mapNotNewestTmpl>
+                    <button class="versioned-parc-ctl-btn" mat-icon-button color="primary" (click)="gotoNewestParc()"
+                        [matTooltip]="view.labels.GOTO_NEWEST_VERSION">
+                        <mat-icon>update</mat-icon>
+                    </button>
+                </ng-template>
+
+                <mat-slider showTickMarks
+                    [min]="0"
+                    [max]="view.allParcVersions.length - 1"
+                    [step]="1"
+                    [displayWith]="formatVersionedParcLabel.bind(this)"
+                    discrete>
+                    <input matSliderThumb [value]="currParcVerIdx" (valueChange)="selectParcVersionIdx($event)">
+                </mat-slider>
+            </section>
+            <mat-divider></mat-divider>
+        </ng-template>
+
         <button mat-icon-button [sxplr-dialog]="DoiTemplate" [sxplr-dialog-size]="null" [sxplr-dialog-data]="{
                 title: view.selectedATP.parcellation.name,
                 desc: view.selectedATP.parcellation.desc,
@@ -140,6 +180,15 @@
             }">
             <mat-icon>info</mat-icon>
         </button>
+
+        <!-- show region hierarchy -->
+        <button mat-icon-button
+            [sxplr-dialog]="regionHierarchyTmpl"
+            [matTooltip]="view.labels.REGION_HIERARCHY"
+            sxplr-dialog-size="xl">
+            <mat-icon>account_tree</mat-icon>
+        </button>
+
         @if(view.selectedMap.type === "LABELLED"){
             <button iav-stop="mousedown mouseup click" mat-icon-button (click)="toggleParcellationVisibility()">
                 <mat-icon>{{ view.parcellationVisible ? 'visibility' : 'visibility_off' }}</mat-icon>
@@ -186,26 +235,119 @@
 
     <ng-template
         dataset-aggregator
-        #dsAggr="datasetAggregator"
-        [template]="view.selectedATP.template"
+        #atlasDsAggr="datasetAggregator"
         [parcellation]="view.selectedATP.parcellation"
         [selected-regions]="view.selectedRegions"
         [ngTemplateOutlet]="btnTmpl"
         [ngTemplateOutletContext]="{
-            name: view.datasetLabel || 'datasets',
+            name: view.datasetLabel || 'None selected',
             icon: 'dataset',
-            category: 'dataset',
+            category: 'atlas features',
             useNewMenu: true,
             menuData: {
                 current: null,
                 type: 'datasetType',
                 options: [],
-                prefixTmpl: datasetPrefixTmpl
+                prefixTmpl: atlasDatasetPrefixTmpl
             }
         }">
     </ng-template>
 
-    <ng-template #datasetPrefixTmpl>
+    <ng-template #atlasDatasetPrefixTmpl>
+
+        <section sxplrCategoryAcc #acc="categoryAcc">
+            <h5 class="title">datasets</h5>
+            <mat-divider></mat-divider>
+
+            @if(acc.isBusy$ | async){
+                <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+            } @else {
+                @if(acc.total$ | async; as total){
+                    @if(total === 0){
+                        <span class="text-muted">No dataset found</span>
+                    }
+                }
+            }
+
+            <mat-action-list>
+            @if(atlasDsAggr.cateogryCollections$ | async; as catKeyCol){
+                @for(item of catKeyCol | keyvalue; track item.key; let first = $first){
+                    @if(item.value | mapToProperty : 'display_name'; as names){
+                        @if(acc.totalByName$ | async | aggregateTotalByNames : names; as catTotal){
+                            @if(!first){
+                                <mat-divider></mat-divider>
+                            }
+                            <div mat-subheader class="text-muted dataset-category-subheader">
+                                {{ item.key }} ({{ catTotal }})
+                            </div>
+                        }
+                    }
+
+                    @for(featureType of item.value | featureCategoryBanFilter; track featureType.display_name){
+                        <ng-template
+                            #listDir="featureListDirective"
+                            sxplr-feature-list-directive
+                            [template]="atlasDsAggr.template"
+                            [parcellation]="atlasDsAggr.parcellation"
+                            [region]="atlasDsAggr.region"
+                            [name]="featureType.name"
+                            [displayName]="featureType.display_name"
+                            [featureRoute]="featureType.path"
+                            [queryParams]="{
+                                type: (featureType.name | featureNamePipe)
+                            }"
+                            >
+                        </ng-template>
+
+                        @if(listDir.total$ | async; as total) {
+                            <button mat-list-item (click)="openDatasets(listDir, total)">
+                                <span>
+                                    {{ featureType.display_name }}
+                                </span>
+                                <span class="text-muted">
+                                    ({{ total }})
+                                </span>
+                                <!-- do NOT show total. total could be misleading, since there is no way 
+                                to calculate total cheaply (consider geometry feature) -->
+                            </button>
+                        }
+                    }
+                }
+            }
+            </mat-action-list>
+        </section>
+
+    </ng-template>
+
+    <ng-template
+        dataset-aggregator
+        #spaceDsAggr="datasetAggregator"
+        [template]="view.selectedATP.template"
+        [ngTemplateOutlet]="btnTmpl"
+        [ngTemplateOutletContext]="{
+            name: view.datasetLabel || 'None selected',
+            icon: 'dataset',
+            category: 'related features',
+            useNewMenu: true,
+            menuData: {
+                current: null,
+                type: 'datasetType',
+                options: [],
+                prefixTmpl: spaceDsPrefixTmpl
+            }
+        }">
+    </ng-template>
+
+    <ng-template #spaceDsPrefixTmpl>
+        <ng-template [ngTemplateOutlet]="datasetPrefixTmpl"
+            [ngTemplateOutletContext]="{
+                dsAggr: spaceDsAggr
+            }">
+
+        </ng-template>
+    </ng-template>
+    
+    <ng-template #datasetPrefixTmpl let-dsAggr="dsAggr">
 
         <section sxplrCategoryAcc #acc="categoryAcc">
             <h5 class="title">datasets</h5>
@@ -269,145 +411,6 @@
             </mat-action-list>
         </section>
 
-    </ng-template>
-
-    </ng-template>
-    
-    
-    <ng-template sxplrExperimentalFlag [deprecated]="true">
-        
-    <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
-
-    <!-- template -->
-    <ng-template [ngIf]="view.selectedATP.template" let-selectedTemplate>
-        <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
-                name: selectedTemplate.shortName || selectedTemplate.name,
-                icon: 'view_in_ar',
-                category: 'space',
-                suffixTmpl: tmplSuffixTmpl,
-                menuData: {
-                    current: selectedTemplate,
-                    type: 'templateId',
-                    options: view.templates
-                }
-            }">
-        </ng-template>
-        <ng-template #tmplSuffixTmpl>
-            <button mat-icon-button
-                [sxplr-dialog]="DoiTemplate"
-                [sxplr-dialog-size]="null"
-                [sxplr-dialog-data]="{
-                    title: selectedTemplate.name,
-                    desc: selectedTemplate.desc,
-                    contributors: selectedTemplate.contributors | dedup, 
-                    actions: selectedTemplate | parcTmplDoiPipe
-                }">
-                <mat-icon>info</mat-icon>
-            </button>
-        </ng-template>
-    </ng-template>
-    
-    <sxplr-nav class="sxplr-ml-2"></sxplr-nav>
-
-    <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
-
-    <!-- parcellation -->
-    <ng-template [ngIf]="view.selectedATP.parcellation" let-selectedParcellation>
-        <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
-                name: selectedParcellation.shortName || selectedParcellation.name,
-                icon: 'map',
-                suffixTmpl: parcSuffixTmpl,
-                category: 'parcellation',
-                menuData: {
-                    current: selectedParcellation,
-                    type: 'parcellationId',
-                    options: view.noGroupParcs | onlyShowNewest,
-                    groupedOptions: view.groupParcs,
-                    getSubMenu: getSubParcellation,
-                    optionTemplate: parcellationOptTmpl
-                }
-            }">
-        </ng-template>
-
-        <ng-template #parcSuffixTmpl>
-            <ng-template [ngIf]="view.parcIsVersioned">
-
-                <!-- stop propagating mouse events, to prevent popover from disappearing -->
-                <section class="versioned-parc-ctl"  iav-stop="mousedown mouseup click">
-
-                    <!-- parc version button -->
-                    <ng-template [ngIf]="selectedParcellation | isNewest : view.parcellations" [ngIfThen]="newestTmpl"
-                        [ngIfElse]="notNewestTmpl">
-
-                    </ng-template>
-
-                    <ng-template #newestTmpl>
-                        <span class="versioned-parc-ctl-btn" [matTooltip]="view.labels.NEWEST_VERSION">
-                            <button mat-icon-button disabled>
-                                <mat-icon>whatshot</mat-icon>
-                            </button>
-                        </span>
-                    </ng-template>
-
-                    <ng-template #notNewestTmpl>
-                        <button class="versioned-parc-ctl-btn" mat-icon-button color="primary" (click)="gotoNewestParc()"
-                            [matTooltip]="view.labels.GOTO_NEWEST_VERSION">
-                            <mat-icon>update</mat-icon>
-                        </button>
-                    </ng-template>
-
-                    <mat-slider showTickMarks
-                        [min]="0"
-                        [max]="view.allParcVersions.length - 1"
-                        [step]="1"
-                        [displayWith]="formatVersionedParcLabel.bind(this)"
-                        discrete>
-                        <input matSliderThumb [value]="currParcVerIdx" (valueChange)="selectParcVersionIdx($event)">
-                    </mat-slider>
-                </section>
-                <mat-divider></mat-divider>
-            </ng-template>
-
-            @if((media.mediaBreakPoint$ | async) < 3){
-                <button mat-icon-button
-                    [sxplr-dialog]="regionHierarchyTmpl"
-                    [matTooltip]="view.labels.REGION_HIERARCHY"
-                    sxplr-dialog-size="xl"
-                    #showHierarchyBtn="sxplrDialog">
-                    <mat-icon>account_tree</mat-icon>
-                </button>
-            }
-
-            <!-- hide/unhide parc visibility tmpl -->
-            <button mat-icon-button [sxplr-dialog]="DoiTemplate" [sxplr-dialog-size]="null" [sxplr-dialog-data]="{
-                    title: selectedParcellation.name,
-                    desc: selectedParcellation.desc,
-                    contributors: selectedParcellation.contributors | dedup, 
-                    actions: selectedParcellation | parcTmplDoiPipe
-                }">
-                <mat-icon>info</mat-icon>
-            </button>
-            <button iav-stop="mousedown mouseup click" mat-icon-button (click)="toggleParcellationVisibility()">
-                <mat-icon>{{ view.parcellationVisible ? 'visibility' : 'visibility_off' }}</mat-icon>
-            </button>
-        </ng-template>
-        
-        @if((media.mediaBreakPoint$ | async) > 2){
-
-            <button mat-icon-button
-                [sxplr-dialog]="regionHierarchyTmpl"
-                [matTooltip]="view.labels.REGION_HIERARCHY"
-                sxplr-dialog-size="xl"
-                #showHierarchyBtn="sxplrDialog">
-                <mat-icon>account_tree</mat-icon>
-            </button>
-        }
-    </ng-template>
-
-    <!-- region(s) -->
-
-    <div class="spacer sxplr-ml-2"></div>
-    <ng-template [ngTemplateOutlet]="tmpSelectedRegionTmpl"></ng-template>
     </ng-template>
 
     <!-- tmp: selected region tmpl once format is decided, move this to the relevant section-->

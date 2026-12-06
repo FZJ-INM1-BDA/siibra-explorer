@@ -39,6 +39,11 @@ $typographic-config: mat.m2-define-typography-config();
   [sxplr-custom-cmp],
   .sxplr-custom-cmp
   {
+    &.ftb-tb
+    {
+      mask-image: linear-gradient(to bottom, black 40%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
     
     &.hoverable
     {

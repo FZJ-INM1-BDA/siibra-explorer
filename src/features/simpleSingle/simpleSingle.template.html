@@ -4,7 +4,7 @@
 
 <ng-template [ngIf]="view$ | async" let-view [ngIfElse]="loadingTmpl">
     <section class="section-find-body">
-        <section class="section-header">
+        <section class="section-header sxplr-custom-cmp ftb-tb">
             <span class="panel-header subtitle">Feature</span>
             <span class="panel-header">
                 {{ view.name }}
@@ -59,87 +59,43 @@
         <section class="section-visualization sxplr-custom-cmp darker-bg">
 
             <ng-template [ngIf]="view.viewAs.length > 0" [ngIfElse]="fallbackTmpl">
-                @if(view.showExperimentalFlag) {
-                    <mat-form-field class="compact content" appearance="outline"
-                        [ngClass]="{
-                            'sxplr-d-none': view.viewAs.length <= 1
-                        }">
-                        <mat-label>Choose a visualization</mat-label>
-                        
-                            <mat-select
-                                [value]="view.viewAs.length === 1 ? view.viewAs[0] : null"
-                                #vizSelect>
-                                <mat-option [value]="null" class="muted">(hide)</mat-option>
 
-                                @for (opt of view.viewAs; track $index) {
-                                    @if (isBaseGeomSvcViewAs(opt)){
-                                        <mat-option [value]="opt"
-                                            spatial-option
-                                            [url]="opt.url"
-                                            #spatialOpt="spatialOpt"
-                                            [disabled]="spatialOpt.disabled$ | async">
-                                            {{ spatialOpt.label$ | async }}
-                                        </mat-option>
-                                    } @else {
-                                        <mat-option [value]="opt">{{ opt.label }}</mat-option>
-                                    }
-                                }
-                                
-                            </mat-select>
-
-                    </mat-form-field>
+                <mat-form-field class="compact content" appearance="outline"
+                    [ngClass]="{
+                        'sxplr-d-none': view.viewAs.length <= 1
+                    }">
+                    <mat-label>Choose a visualization</mat-label>
                     
-                    @if(vizSelect.value; as selected) {
-                        <ng-template
-                            [ngTemplateOutlet]="vizTmpl"
-                            [ngTemplateOutletContext]="{
-                                $implicit: selected
-                            }">
-                        </ng-template>
-                    }
-                
-                } @else {
-                    <p class="visualization-header">Choose a visualization</p>
-                    <mat-action-list sxplr-value-store #vs="sxplrValueStore">
-                        <button mat-list-item (click)="vs.setValue(null)">
-                            <mat-icon matListItemIcon></mat-icon>
-                            <span matListItemTitle class="text-muted">(hide)</span>
-                        </button>
-                        @for(opt of view.viewAs; track opt.url){
-                            
-                            @if (isBaseGeomSvcViewAs(opt)){
-                                
-                                <button mat-list-item
-                                    spatial-option
-                                    [url]="opt.url"
-                                    #spatialOpt="spatialOpt"
-                                    [activated]="(vs.value$ | async) === opt"
-                                    (click)="vs.setValue(opt)"
-                                    [disabled]="spatialOpt.disabled$ | async">
-                                    
-                                    <mat-icon matListItemIcon>bar_chart</mat-icon>
-                                    <span matListItemTitle>{{ spatialOpt.label$ | async }}</span>
-                                </button>
-                            } @else {
-                                <button mat-list-item
-                                    [activated]="(vs.value$ | async) === opt"
-                                    (click)="vs.setValue(opt)">
-                                    <mat-icon matListItemIcon>bar_chart</mat-icon>
-                                    <span matListItemTitle>{{ opt.label }}</span>
-                                </button>
-                            }
-                        }
-                    </mat-action-list>
-                    @if(vs.value$ | async; as selected){
-                        <mat-divider></mat-divider>
+                        <mat-select
+                            [value]="view.viewAs.length === 1 ? view.viewAs[0] : null"
+                            #vizSelect>
+                            <mat-option [value]="null" class="muted">(hide)</mat-option>
 
-                        <ng-template
-                            [ngTemplateOutlet]="vizTmpl"
-                            [ngTemplateOutletContext]="{
-                                $implicit: selected
-                            }">
-                        </ng-template>
-                    }
+                            @for (opt of view.viewAs; track $index) {
+                                @if (isBaseGeomSvcViewAs(opt)){
+                                    <mat-option [value]="opt"
+                                        spatial-option
+                                        [url]="opt.url"
+                                        #spatialOpt="spatialOpt"
+                                        [disabled]="spatialOpt.disabled$ | async">
+                                        {{ spatialOpt.label$ | async }}
+                                    </mat-option>
+                                } @else {
+                                    <mat-option [value]="opt">{{ opt.label }}</mat-option>
+                                }
+                            }
+                            
+                        </mat-select>
+
+                </mat-form-field>
+                
+                @if(vizSelect.value; as selected) {
+                    <ng-template
+                        [ngTemplateOutlet]="vizTmpl"
+                        [ngTemplateOutletContext]="{
+                            $implicit: selected
+                        }">
+                    </ng-template>
                 }
 
                 <ng-template #vizTmpl let-opt>
