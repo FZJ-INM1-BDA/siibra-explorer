@@ -1,13 +1,16 @@
-<ng-template [ngIf]="view$ | async" let-view>
-    <ng-template iav-media-query
-        #media="iavMediaQuery"
-        [ngIf]="(media.mediaBreakPoint$ | async) < 3"
-        [ngIfElse]="directTmpl">
+<ng-template [ngIf]="view$ | async" let-view
+    iav-media-query
+    #media="iavMediaQuery">
+
+    @if((media.mediaBreakPoint$ | async) < 3){
         <button mat-button [sxplr-dialog]="dialogTmpl">
             <mat-icon>location_on</mat-icon>
         </button>
-    </ng-template>
-
+    } @else {
+        <section class="full-view">
+            <ng-template [ngTemplateOutlet]="directTmpl"></ng-template>
+        </section>
+    }
     <ng-template #contentTmpl>
         <ng-template [ngIf]="view.useViewer === 'nehuba'">
             <div class="label">

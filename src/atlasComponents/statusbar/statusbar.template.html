@@ -196,7 +196,6 @@
         }
     </ng-template>
     
-    <div class="spacer sxplr-ml-2"></div>
     <ng-template [ngTemplateOutlet]="tmpSelectedRegionTmpl"></ng-template>
 
     <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
@@ -233,6 +232,8 @@
     
     <sxplr-nav class="sxplr-ml-2"></sxplr-nav>
 
+    <mat-divider vertical class="statsbar-vert-divider sxplr-ml-2 sxplr-mr-2"></mat-divider>
+
     <ng-template
         dataset-aggregator
         #atlasDsAggr="datasetAggregator"
@@ -256,7 +257,7 @@
     <ng-template #atlasDatasetPrefixTmpl>
 
         <section sxplrCategoryAcc #acc="categoryAcc">
-            <h5 class="title">datasets</h5>
+            <h5 class="title">atlas features</h5>
             <mat-divider></mat-divider>
 
             @if(acc.isBusy$ | async){
@@ -350,7 +351,7 @@
     <ng-template #datasetPrefixTmpl let-dsAggr="dsAggr">
 
         <section sxplrCategoryAcc #acc="categoryAcc">
-            <h5 class="title">datasets</h5>
+            <h5 class="title">related features</h5>
             <mat-divider></mat-divider>
 
             @if(acc.isBusy$ | async){
@@ -416,27 +417,11 @@
     <!-- tmp: selected region tmpl once format is decided, move this to the relevant section-->
     <ng-template #tmpSelectedRegionTmpl>
     <section class="region-section"
+        *ngIf="view.selectedRegions.length > 0"
         [sxplr-flash]="view.selectedRegions | mapToProperty : 'name' | addUnitAndJoin ">
+        
+        <div class="spacer sxplr-ml-2"></div>
 
-        <ng-template [ngIf]="view.selectedRegions.length == 0">
-            <ng-template
-                [ngIf]="(media.mediaBreakPoint$ | async) < 3"
-                [ngIfElse]="regHierTmpl">
-                <button mat-button
-                    [sxplr-dialog]="regionHierarchyTmpl"
-                    [matTooltip]="view.labels.REGION_HIERARCHY"
-                    sxplr-dialog-size="xl"
-                    #showHierarchyBtn="sxplrDialog">
-                    <mat-icon>account_tree</mat-icon>
-                </button>
-            </ng-template>
-            
-            <ng-template #regHierTmpl>
-                <ng-template [ngTemplateOutlet]="expressRegionSearchTmpl" [ngTemplateOutletContext]="{
-                    selectBranchCb: showHierarchyBtn.onClick
-                }"></ng-template>
-            </ng-template>
-        </ng-template>
 
         <ng-template [sxplr-dialog]="regionHierarchyTmpl" sxplr-dialog-size="xl" #showHierarchyBtn="sxplrDialog">
         </ng-template>
@@ -446,7 +431,7 @@
             <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
                 name: view.selectedRegions[0].name,
                 category: 'region',
-                icon: 'account_tree',
+                icon: 'library_add_check',
                 suffixTmpl: singleRegionSuffixTmpl,
                 menuData: {
                     current: null,
