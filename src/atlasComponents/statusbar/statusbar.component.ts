@@ -89,7 +89,7 @@ export class StatusbarCmp {
     return true
   }
 
-  asAggrFeature(_feat: unknown): feat is AggregatedNFeature<AggregatedNFeature<Feature>>{
+  asAggrFeature(_feat: unknown): _feat is AggregatedNFeature<AggregatedNFeature<Feature>>{
     return true
   }
 
