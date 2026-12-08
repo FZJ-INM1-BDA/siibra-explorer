@@ -47,15 +47,20 @@
             'collapsed': bannerCollapsed.switchState$ | async
         }">
 
-        @if(view.listDir; as listDir){
+        @if(view.showDsArg; as showDsArg){
             <section class="sxplr-pe-all mat-elevation-z4 my-card sxplr-custom-cmp bg section-find dataset-viewport">
 
-                @if(listDir.TPRBbox$ | async; as tpbrbox){
+                @if(showDsArg.query.TPRBbox$ | async; as tpbrbox){
                     <h5>
                         <span>
-                            {{ listDir.displayName }}
-                            @if(listDir.total$ | async; as total){
-                                ({{ total }})
+                            @if( isListDir(showDsArg.features)){
+                                {{ showDsArg.features.displayName }}
+                            } @else {
+                                {{ showDsArg.features.label }}
+                            }
+                            
+                            @if(showDsArg.total){
+                                ({{ showDsArg.total }})
                             }
                         </span>
                         
@@ -64,21 +69,6 @@
                             <mat-icon>close</mat-icon>
                         </button>
                     </h5>
-                    <ng-template
-                        #thisDir="featureListDirective"
-                        sxplr-feature-list-directive
-                        [template]="tpbrbox.template"
-                        [parcellation]="tpbrbox.parcellation"
-                        [region]="tpbrbox.region"
-                        [name]="listDir.name"
-                        [displayName]="listDir.displayName"
-                        [featureRoute]="listDir.featureRoute"
-                        [queryParams]="{
-                            type: (listDir.name | featureNamePipe)
-                        }"
-                        >
-
-                    </ng-template>
                     <mat-divider></mat-divider>
 
                     <tpbr-viewer
@@ -91,9 +81,54 @@
                     
                     <mat-divider></mat-divider>
 
-                    @if(thisDir.datasource$ | async; as ds){
-                        @if(anchorHighlight.busy$ | async){
-                            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+                    @if(isListDir(showDsArg.features)) {
+
+                        <ng-template
+                            #thisDir="featureListDirective"
+                            sxplr-feature-list-directive
+                            [template]="tpbrbox.template"
+                            [parcellation]="tpbrbox.parcellation"
+                            [region]="tpbrbox.region"
+                            [name]="showDsArg.features.name"
+                            [displayName]="showDsArg.features.displayName"
+                            [featureRoute]="showDsArg.features.featureRoute"
+                            [queryParams]="{
+                                type: (showDsArg.features.name | featureNamePipe)
+                            }"
+                            >
+
+                        </ng-template>
+                        @if(thisDir.datasource$ | async; as ds){
+                            <ng-template
+                                [ngTemplateOutlet]="featureListTmpl"
+                                [ngTemplateOutletContext]="{
+                                    ds: ds
+                                }">
+                            </ng-template>
+                        }
+                    
+                    } @else {
+                        <ng-template
+                            [ngTemplateOutlet]="featureListTmpl"
+                            [ngTemplateOutletContext]="{
+                                aggrNFeatures: showDsArg.features
+                            }">
+                        </ng-template>
+                    }
+
+                    <ng-template #featureListTmpl let-ds="ds" let-aggrNFeatures="aggrNFeatures">
+                        
+                        @if(!view.showDsArg.simple){
+                            <ng-template
+                                anchor-highlight
+                                #anchorHighlight="anchorHighlight"
+                                [datasource]="ds || aggrNFeatures.elements"
+                                [ctxMenuTmpl]="anchorHighlightCtxMenu">
+                            </ng-template>
+                            
+                            @if(anchorHighlight.busy$ | async){
+                                <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+                            }
                         }
                         <ng-template #anchorHighlightCtxMenu let-data>
                             <mat-action-list class="sxplr-p-0">
@@ -117,19 +152,21 @@
                                 }
                             </mat-action-list>
                         </ng-template>
+                            
+                        <input type="text"
+                            #searchTerm
+                            class="search-box sxplr-custom-cmp immersive-input no-bg"
+                            placeholder="Search for ...">
 
+                        <mat-divider></mat-divider>
 
-                        <cdk-virtual-scroll-viewport itemSize="72"
-                            anchor-highlight
-                            #anchorHighlight="anchorHighlight"
-                            [datasource]="ds"
-                            [ctxMenuTmpl]="anchorHighlightCtxMenu">
+                        <cdk-virtual-scroll-viewport itemSize="72">
 
                             <mat-action-list class="sxplr-p-0">
 
                                 <button mat-list-item
                                     class="long-button sxplr-custom-cmp ftb-tb"
-                                    *cdkVirtualFor="let feature of ds; let last = last"
+                                    *cdkVirtualFor="let feature of (ds || aggrNFeatures.elements) | textSearchFeature : searchTerm.value; let last = last"
                                     (click)="selectFeature(feature)">
                                     
                                     @if(feature){
@@ -141,10 +178,9 @@
                                 </button>
                             </mat-action-list>
 
-
                         </cdk-virtual-scroll-viewport>
-                    }
-                    
+                    </ng-template>
+
                 } @else {
                     <mat-spinner diameter="24"></mat-spinner>
                     <span>Loading ... </span>

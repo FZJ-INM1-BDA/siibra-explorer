@@ -1,6 +1,6 @@
 import { Directive, Input, TemplateRef, inject } from "@angular/core";
 import { Store, select } from "@ngrx/store";
-import { BehaviorSubject, Observable, combineLatest, from, of } from "rxjs";
+import { BehaviorSubject, Observable, combineLatest, from, merge, of } from "rxjs";
 import { catchError, distinctUntilChanged, last, map, mergeMap, shareReplay, switchMap, take, takeUntil, tap, toArray } from "rxjs/operators";
 import { strToRgb } from "common/util";
 import { atlasAppearance, atlasSelection, userInteraction } from "src/state";
@@ -57,11 +57,18 @@ export class AnchorHighlightDirective {
   /** unique id so the custom colormap layer can be referenced/removed on cleanup */
   readonly #colorMapLayerId = `anchor-highlight-colormap-${getUuid()}`
 
-  readonly #datasource$ = new BehaviorSubject<CustomDataSource<TranslatedFeature>>(null)
+  readonly #datasource$ = new BehaviorSubject<CustomDataSource<TranslatedFeature>|null>(null)
+
+  readonly #inputFeatures$ = new BehaviorSubject<TranslatedFeature[]|null>(null)
 
   @Input()
-  set datasource(ds: CustomDataSource<TranslatedFeature>) {
-    this.#datasource$.next(ds)
+  set datasource(ds: CustomDataSource<TranslatedFeature> | TranslatedFeature[]) {
+    if ( ds instanceof CustomDataSource) {
+      this.#datasource$.next(ds)
+    } else {
+      this.#inputFeatures$.next(ds)
+    }
+    
   }
 
   /** ng-template used to render the anchored features in the context menu */
@@ -73,37 +80,60 @@ export class AnchorHighlightDirective {
    * detail (incl. anchors, which the list view omits) for each feature in
    * batches of BATCH_SIZE.
    */
-  readonly #features$: Observable<TranslatedFeature[]> = this.#datasource$.pipe(
-    switchMap(ds => {
-      if (!ds) {
-        this.#busy$.next(false)
-        return of([] as TranslatedFeature[])
-      }
-      this.#busy$.next(true)
-      return ds.pullAll().pipe(
-        // pullAll emits per fetched page; only the final emission has the
-        // full set, so wait for it rather than re-fetching on each page
-        last(),
-        map(feats => feats.filter((f): f is TranslatedFeature => !!f)),
-        switchMap(feats => {
-          if (feats.length === 0) {
-            return of([] as TranslatedFeature[])
-          }
-          return from(feats).pipe(
-            mergeMap(
-              feat => this.#sapi.getV3FeatureDetailWithId(feat.id).pipe(
-                take(1),
-                // on failure, fall back to the list feature (no anchors)
-                catchError(() => of(feat)),
+  readonly #features$: Observable<TranslatedFeature[]> = merge(
+    this.#datasource$.pipe(
+      switchMap(ds => {
+        if (!ds) {
+          this.#busy$.next(false)
+          return of([] as TranslatedFeature[])
+        }
+        this.#busy$.next(true)
+        return ds.pullAll().pipe(
+          // pullAll emits per fetched page; only the final emission has the
+          // full set, so wait for it rather than re-fetching on each page
+          last(),
+          map(feats => feats.filter((f): f is TranslatedFeature => !!f)),
+          switchMap(feats => {
+            if (feats.length === 0) {
+              return of([] as TranslatedFeature[])
+            }
+            return from(feats).pipe(
+              mergeMap(
+                feat => this.#sapi.getV3FeatureDetailWithId(feat.id).pipe(
+                  take(1),
+                  // on failure, fall back to the list feature (no anchors)
+                  catchError(() => of(feat)),
+                ),
+                AnchorHighlightDirective.BATCH_SIZE,
               ),
-              AnchorHighlightDirective.BATCH_SIZE,
+              toArray(),
+            )
+          }),
+          tap(() => this.#busy$.next(false)),
+        )
+      })
+    ),
+    this.#inputFeatures$.pipe(
+      tap(() => this.#busy$.next(true)),
+      switchMap(feats => {
+        if (!feats || feats.length === 0) {
+          return of([] as TranslatedFeature[])
+        }
+        return from(feats).pipe(
+          mergeMap(
+            feat => this.#sapi.getV3FeatureDetailWithId(feat.id).pipe(
+              take(1),
+              // on failure, fall back to the list feature (no anchors)
+              catchError(() => of(feat)),
             ),
-            toArray(),
-          )
-        }),
-        tap(() => this.#busy$.next(false)),
-      )
-    }),
+            AnchorHighlightDirective.BATCH_SIZE,
+          ),
+          toArray(),
+        )
+      }),
+      tap(() => this.#busy$.next(false)),
+    )
+  ).pipe(
     takeUntil(this.#destroy$),
     shareReplay(1),
   )
@@ -173,7 +203,7 @@ export class AnchorHighlightDirective {
     ]).pipe(
       takeUntil(this.#destroy$),
     ).subscribe(([ features, allRegions ]) => {
-      this.#indexFeaturesByRegion(features, allRegions)
+      this.#indexFeaturesByRegion(features || [], allRegions)
     })
 
     /**

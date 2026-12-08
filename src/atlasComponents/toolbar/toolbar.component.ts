@@ -24,10 +24,12 @@ import { VolumesModule } from "../sapiViews/volumes/volumes.module";
 import { UtilModule } from "src/util";
 import { SapiViewsCoreSpaceModule } from "../sapiViews/core/space";
 import { BANLIST_CONNECTIVITY, EXPERIMENTAL_CONNECTIVITY, SapiViewsFeatureConnectivityModule, WHITELIST_CONNECTIVITY } from "src/features/connectivity";
-import { DatasetDialogHandler, DatasetDialogService } from "src/features/datasetDialog.handler";
+import { DatasetDialogHandler, DatasetDialogService, ShowDatasetArg } from "src/features/datasetDialog.handler";
 import { ListDirective } from "src/features/list/list.directive";
 import { Feature } from "../sapi/sxplrTypes";
 import { TFace, TSandsPoint } from "src/util/types";
+import { TextSearchFeatureXform } from "src/features/textSearch.pipe";
+import { FormsModule } from "@angular/forms";
 
 @Component({
   selector: 'sxplr-tool-bar',
@@ -57,6 +59,8 @@ import { TFace, TSandsPoint } from "src/util/types";
     UtilModule,
     SapiViewsCoreSpaceModule,
     SapiViewsFeatureConnectivityModule,
+    TextSearchFeatureXform,
+    FormsModule,
   ],
   hostDirectives: [
     DestroyDirective
@@ -67,6 +71,10 @@ export class ToolbarCmp implements DatasetDialogHandler {
 
   isSands(input: TSandsPoint | TFace): input is TSandsPoint{
     return input["@type"] === "https://openminds.ebrains.eu/sands/CoordinatePoint" || input["@type"] === "https://openminds.om-i.org/types/CoordinatePoint"
+  }
+
+  isListDir(input: unknown): input is ListDirective{
+    return input instanceof ListDirective
   }
 
   ICON_LABELS = {
@@ -81,15 +89,15 @@ export class ToolbarCmp implements DatasetDialogHandler {
 
   ondestroy$ = inject(DestroyDirective).destroyed$
 
-  #listDir$ = new BehaviorSubject<ListDirective | null>(null)
+  #showDsArg$ = new BehaviorSubject<ShowDatasetArg | null>(null)
 
   #clearDsCb: (() => void) | null = null
-  showDatasets(listDir: ListDirective, cb: (() => void) | null = null): void {
-    this.#listDir$.next(listDir)
+  showDatasets(showDsArg: ShowDatasetArg, cb: (() => void) | null = null): void {
+    this.#showDsArg$.next(showDsArg)
     this.#clearDsCb = cb
   }
   clearDataset(){
-    this.#listDir$.next(null)
+    this.#showDsArg$.next(null)
     if (this.#clearDsCb) {
       this.#clearDsCb()
       this.#clearDsCb = null
@@ -190,9 +198,9 @@ export class ToolbarCmp implements DatasetDialogHandler {
       select(atlasAppearance.selectors.useViewer)
     ),
     this.#showConnectivity$,
-    this.#listDir$,
+    this.#showDsArg$,
   ]).pipe(
-    map(([ { ATP, selectedRegions, currentViewport, viewerMode, selectedPoint }, selectedFeature, useViewer, showConnectivity, listDir ]) => {
+    map(([ { ATP, selectedRegions, currentViewport, viewerMode, selectedPoint }, selectedFeature, useViewer, showConnectivity, showDsArg ]) => {
       return {
         selectedAtlas: ATP?.atlas,
         selectedTemplate: ATP?.template,
@@ -204,7 +212,7 @@ export class ToolbarCmp implements DatasetDialogHandler {
         viewerMode,
         useViewer,
         showConnectivity,
-        listDir,
+        showDsArg,
       }
     }),
     shareReplay(1),

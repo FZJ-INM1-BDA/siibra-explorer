@@ -1,12 +1,32 @@
 import { Injectable } from "@angular/core"
 import { ListDirective } from "./list/list.directive"
+import { AggregatedNFeature } from "./list/nlist.directive"
+import { FeatureBase } from "./base"
+import { Feature } from "src/atlasComponents/sapi/sxplrTypes"
+
+/**
+ * Describes the dataset listing to present to the user.
+ */
+export interface ShowDatasetArg {
+  /**
+   * The {@link FeatureBase} providing the query context
+   * (template / parcellation / region / bbox).
+   */
+  query: FeatureBase
+  /** Total number of features, when known. */
+  total?: number
+  /** The features to present. */
+  features: ListDirective | AggregatedNFeature<Feature>
+
+  simple: boolean
+}
 
 /**
  * Port implemented by whichever component wants to present the list of datasets
  * (features) of a given type to the user — e.g. `ToolbarCmp`.
  */
 export abstract class DatasetDialogHandler {
-  abstract showDatasets(listDir: ListDirective, cb: (() => void)|null): void
+  abstract showDatasets(arg: ShowDatasetArg, cb: (() => void)|null): void
 }
 
 /**
@@ -33,7 +53,7 @@ export class DatasetDialogService {
     }
   }
 
-  showDatasets(listDir: ListDirective, dismissCb: (() => void) | null = null): void {
-    this.#handler?.showDatasets(listDir, dismissCb)
+  showDatasets(arg: ShowDatasetArg, dismissCb: (() => void) | null = null): void {
+    this.#handler?.showDatasets(arg, dismissCb)
   }
 }

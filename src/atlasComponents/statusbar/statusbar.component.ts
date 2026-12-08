@@ -26,12 +26,13 @@ import { DestroyDirective } from "src/util/directives/destroy.directive";
 import { OnlyShowNewestParc } from "../sapiViews/core/parcellation/onlyShowNewest.pipe";
 import { AtlasViewerRouterModule } from "src/routerModule";
 import { FlashDirective } from "src/util/directives/flash.directive";
-import { ExperimentalFlagDirective } from "src/experimental/experimental-flag.directive";
 import { AggregteTotalByNamesPipe, AtlasMapReducerXform, CurrentAtlasMapReduceXform, FeatureCategoryBanFilePipe, MapGridReducerPipe, MapToSpacesPipe, ReducedMapGroup } from "./mapReducer.pipe";
 import { DatasetAggregator } from "src/features/datasetAggregator.directive";
 import { FeatureModule } from "src/features";
 import { ListDirective } from "src/features/list/list.directive";
-import { DatasetDialogService } from "src/features/datasetDialog.handler";
+import { DatasetDialogService, ShowDatasetArg } from "src/features/datasetDialog.handler";
+import { FeatureBase } from "src/features/base";
+import { AggregatedNFeature, AggregateNFeatureXform, NListDirective } from "src/features/list/nlist.directive";
 
 const allVersionsPipe = new AllVersionsParcs()
 const onlyShowNewestPipe = new OnlyShowNewestParc()
@@ -59,7 +60,6 @@ const onlyShowNewestPipe = new OnlyShowNewestParc()
     ScreenshotModule,
     AtlasViewerRouterModule,
     FlashDirective,
-    ExperimentalFlagDirective,
     AtlasMapReducerXform,
     CurrentAtlasMapReduceXform,
     MapGridReducerPipe,
@@ -68,6 +68,8 @@ const onlyShowNewestPipe = new OnlyShowNewestParc()
     FeatureModule,
     FeatureCategoryBanFilePipe,
     AggregteTotalByNamesPipe,
+    NListDirective,
+    AggregateNFeatureXform,
 ],
   hostDirectives: [
     AvailableATPDirective,
@@ -84,6 +86,10 @@ export class StatusbarCmp {
   }
 
   asAny(_input: unknown): _input is any {
+    return true
+  }
+
+  asAggrFeature(_feat: unknown): feat is AggregatedNFeature<AggregatedNFeature<Feature>>{
     return true
   }
 
@@ -376,11 +382,19 @@ export class StatusbarCmp {
    * {@link DatasetDialogHandler} via the relay service. When no handler is
    * registered, this is a no-op.
    */
-  openDatasets(listDir: ListDirective, total: number){
-    this.#datasetDialogSvc.showDatasets(listDir, () => {
-      this.#datasetLabel$.next(null)  
+  openDatasets(query: FeatureBase, features: ListDirective | AggregatedNFeature<Feature>, total: number, simple=false){
+
+    let lbl = ''
+    if (features instanceof ListDirective) {
+      lbl = `${features.displayName}`
+    } else {
+      lbl = `${features.label}`
+    }
+    const arg: ShowDatasetArg = { query, total, features, simple }
+    this.#datasetDialogSvc.showDatasets(arg, () => {
+      this.#datasetLabel$.next(null)
     })
-    this.#datasetLabel$.next(`${listDir.displayName} (${total})`)
+    this.#datasetLabel$.next(lbl)
   }
   
   #keyListenerConfigBase = {

@@ -279,6 +279,14 @@ export interface paths {
      */
     get: operations["get_single_feature_feature__feature_id__get"]
   }
+  "/feature_n/all": {
+    /** Get All Features */
+    get: operations["get_all_features_feature_n_all_get"]
+  }
+  "/feature_n/curated": {
+    /** Get Curated Features */
+    get: operations["get_curated_features_feature_n_curated_get"]
+  }
   "/vocabularies/genes": {
     /**
      * Genes 
@@ -2934,6 +2942,58 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["SiibraVoiModel"] | components["schemas"]["SiibraCorticalProfileModel"] | components["schemas"]["SiibraRegionalConnectivityModel"] | components["schemas"]["SiibraReceptorDensityFp"] | components["schemas"]["SiibraTabularModel"] | components["schemas"]["SiibraEbrainsDataFeatureModel"]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"]
+        }
+      }
+    }
+  }
+  get_all_features_feature_n_all_get: {
+    /** Get All Features */
+    parameters?: {
+      query?: {
+        parcellation_id?: string
+        region_id?: string
+        space_id?: string
+        page?: number
+        size?: number
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Page_FeatureModel_"]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"]
+        }
+      }
+    }
+  }
+  get_curated_features_feature_n_curated_get: {
+    /** Get Curated Features */
+    parameters?: {
+      query?: {
+        parcellation_id?: string
+        region_id?: string
+        space_id?: string
+        page?: number
+        size?: number
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Page_FeatureModel_"]
         }
       }
       /** @description Validation Error */
