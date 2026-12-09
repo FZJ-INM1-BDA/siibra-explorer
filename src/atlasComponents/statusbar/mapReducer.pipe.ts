@@ -75,7 +75,7 @@ const pipe = new AtlasMapReducerXform()
 export class CurrentAtlasMapReduceXform implements PipeTransform {
   public transform(currmap: SxplrMap, maps: SxplrMap[], parcellations: SxplrParcellation[]): ReducedMapGroup | undefined {
     const v = pipe.transform(maps, parcellations)
-    return v.find(grp => grp.maps.find(m => m.id === currmap.id))
+    return v.find(grp => grp.maps.find(m => m.id === currmap?.id))
   }
 }
 
@@ -135,6 +135,7 @@ const COLUMN_LABEL: Record<SxplrMap["type"], string> = {
 }
 const PARC_ID_MAPPING = {
   [IDS.PARCELLATION.JBABB]: "high resolution",
+  [IDS.PARCELLATION.WAXHOLM_ISOCORTEX]: "iso- and proisocortical"
   // [IDS.PARCELLATION.D64]: "DiFuMo 64",
   // [IDS.PARCELLATION.D128]: "DiFuMo 128",
   // [IDS.PARCELLATION.D256]: "DiFuMo 256",

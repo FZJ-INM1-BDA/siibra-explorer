@@ -267,7 +267,7 @@ export class FeatureViewBase {
       )
     ),
     map(([isConnectivity, selectedRegions]) => isConnectivity
-      ? { "regions": selectedRegions.map(r => r.name).join(" ") }
+      ? { "regions": (selectedRegions || []).map(r => r.name).join(" ") }
       : {})
   )
 
