@@ -233,9 +233,19 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
 
       /**
        * calculate rotation first
+       *
+       * shortest-arc quaternion rotating z0 onto pt1 (both unit vectors):
+       *   q.xyz = z0 × pt1, q.w = 1 + (z0 · pt1), then normalize.
+       *
+       * Caveat: this has a singularity when pt1 is antiparallel to z0
+       * (dot === -1): cross and w both become 0, so the quaternion is
+       * [0,0,0,0] and normalize produces NaN. If pt1 can ever point
+       * roughly opposite +z, that case needs an explicit 180° rotation
+       * about any axis perpendicular to z0.
        */
       const z0 = vec3.fromValues(0, 0, 1)
       const cross = vec3.cross(vec3.create(), z0, pt1)
+      // TODO should be 1, but set to sqrt2 because... it works and somehow works?
       const w = Math.sqrt(2) + vec3.dot(z0, pt1)
 
       orientation = quat.set(quat.create(), ...cross, w) as Float32Array

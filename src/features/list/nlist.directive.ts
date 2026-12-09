@@ -2,7 +2,7 @@ import { Directive, inject, Pipe, PipeTransform } from "@angular/core";
 import { FeatureBase } from "../base";
 import { SAPI } from "src/atlasComponents/sapi";
 import { DestroyDirective } from "src/util/directives/destroy.directive";
-import { map, switchMap } from "rxjs/operators";
+import { catchError, map, switchMap } from "rxjs/operators";
 import { combineLatest, forkJoin, of } from "rxjs";
 import { translateV3Entities } from "src/atlasComponents/sapi/translateV3";
 import { Feature } from "src/atlasComponents/sapi/sxplrTypes";
@@ -53,8 +53,18 @@ export class NListDirective extends FeatureBase {
         : of([])
 
         return combineLatest([
-          parcRegFeat,
-          spaceFeat
+          parcRegFeat.pipe(
+            catchError(err => {
+              console.error(`feature parc error:`, err)
+              return of([])
+            })
+          ),
+          spaceFeat.pipe(
+            catchError(err => {
+              console.error(`feature spec error:`, err)
+              return of([])
+            })
+          )
         ]).pipe(
           map(feat => feat.flatMap(f => f))
         )

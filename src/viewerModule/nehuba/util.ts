@@ -244,17 +244,47 @@ export function deserializeSegment(id: string): {ngId: string, label: number} {
 /**
  * @description Given the affine of an input volume, calculates the position and orientation for a "good" visualization
  * @param mat4 glmatrix mat4
- * @param mat3 glmatrix mat3
+ * @param vec3 glmatrix vec3
  * @param quat glmatrix quat
- * @param affine 4x4 affine, with [...translation, 1] defined at affine[3]. i.e. affine[3] === [translate_x, translate_y, translate_z, 1] 
- * @param dimensions (optional) dimension of the highest lod in nm
+ * @param affine 4x4 affine, with [...translation, 1] defined at affine[3]. i.e. affine[3] === [translate_x, translate_y, translate_z, 1]
+ * @param dimensions (optional) dimension of the highest lod in voxels
+ * @param orthonormalize (optional) when true, orthonormalize the rotation axes (removes shear in addition to scale). Defaults to false.
  */
-export function getPositionOrientation(mat4: any, vec3: any, quat: any, affine: number[][], dimensions?: number[]){
+export function getPositionOrientation(mat4: any, vec3: any, quat: any, affine: number[][], dimensions?: number[], orthonormalize = false){
   affine = mat4.fromValues(...affine.flatMap(v => v))
-  const scaling = mat4.getScaling(vec3.create(), affine)
-  vec3.inverse(scaling, scaling)
-  const normalizedm = mat4.scale(mat4.create(), affine, scaling)
-  const orientation = mat4.getRotation(quat.create(), normalizedm)
+
+  let orientation: any
+  if (orthonormalize) {
+    // Gram-Schmidt orthonormalization of the column axes, deriving the
+    // third axis via a cross product. This removes scale *and* shear, and
+    // always yields a right-handed (proper) rotation regardless of the
+    // input's handedness.
+    const col0 = vec3.fromValues(affine[0], affine[1], affine[2])
+    const col1 = vec3.fromValues(affine[4], affine[5], affine[6])
+    const u0 = vec3.normalize(vec3.create(), col0)
+    const u1 = vec3.normalize(vec3.create(), vec3.scaleAndAdd(vec3.create(), col1, u0, -vec3.dot(col1, u0)))
+    const u2 = vec3.cross(vec3.create(), u0, u1)
+    const rot = mat4.fromValues(
+      u0[0], u0[1], u0[2], 0,
+      u1[0], u1[1], u1[2], 0,
+      u2[0], u2[1], u2[2], 0,
+      0, 0, 0, 1,
+    )
+    orientation = mat4.getRotation(quat.create(), rot)
+  } else {
+    const scaling = mat4.getScaling(vec3.create(), affine)
+    // getScaling returns the (always non-negative) column norms, so a
+    // reflection in the affine (e.g. an axis flip, common in neuroimaging
+    // affines) survives normalization as a det = -1 matrix. getRotation only
+    // handles proper rotations, so flip one axis to turn the reflection into
+    // a rotation before extracting the quaternion.
+    if (mat4.determinant(affine) < 0) {
+      scaling[0] = -scaling[0]
+    }
+    vec3.inverse(scaling, scaling)
+    const normalizedm = mat4.scale(mat4.create(), affine, scaling)
+    orientation = mat4.getRotation(quat.create(), normalizedm)
+  }
   quat.normalize(orientation, orientation)
 
   // It is far more common to see coronal slices.
