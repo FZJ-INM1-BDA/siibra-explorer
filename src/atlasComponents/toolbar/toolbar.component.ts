@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, inject, ViewChild } from "@angular/core";
 import { select, Store } from "@ngrx/store";
 import { BehaviorSubject, combineLatest } from "rxjs";
-import { filter, map, shareReplay, takeUntil } from "rxjs/operators";
+import { distinctUntilChanged, filter, map, shareReplay, skip, takeUntil } from "rxjs/operators";
 import { AtlasDownloadModule } from "src/atlas-download/atlas-download.module";
 import { ExperimentalFlagDirective } from "src/experimental/experimental-flag.directive";
 import { FeatureModule } from "src/features";
@@ -25,6 +25,7 @@ import { UtilModule } from "src/util";
 import { SapiViewsCoreSpaceModule } from "../sapiViews/core/space";
 import { BANLIST_CONNECTIVITY, EXPERIMENTAL_CONNECTIVITY, SapiViewsFeatureConnectivityModule, WHITELIST_CONNECTIVITY } from "src/features/connectivity";
 import { DatasetDialogHandler, DatasetDialogService, ShowDatasetArg } from "src/features/datasetDialog.handler";
+import { ConnectivityDialogHandler, ConnectivityDialogService, ShowConnectivityArg } from "src/features/connectivityDialog.handler";
 import { ListDirective } from "src/features/list/list.directive";
 import { Feature } from "../sapi/sxplrTypes";
 import { TFace, TSandsPoint } from "src/util/types";
@@ -67,7 +68,7 @@ import { FormsModule } from "@angular/forms";
   ]
 })
 
-export class ToolbarCmp implements DatasetDialogHandler {
+export class ToolbarCmp implements DatasetDialogHandler, ConnectivityDialogHandler {
 
   isSands(input: TSandsPoint | TFace): input is TSandsPoint{
     return input["@type"] === "https://openminds.ebrains.eu/sands/CoordinatePoint" || input["@type"] === "https://openminds.om-i.org/types/CoordinatePoint"
@@ -84,12 +85,25 @@ export class ToolbarCmp implements DatasetDialogHandler {
     WIDGETS: "widgets"
   }
 
-  @ViewChild('searchSwitch')
-  findSwitch: SwitchDirective|undefined
 
   ondestroy$ = inject(DestroyDirective).destroyed$
 
   #showDsArg$ = new BehaviorSubject<ShowDatasetArg | null>(null)
+
+  #connArg$ = new BehaviorSubject<ShowConnectivityArg | null>(null)
+
+  #clearConnCb: (() => void) | null = null
+  openConnectivity(arg: ShowConnectivityArg, cb: (() => void) | null = null): void {
+    this.#connArg$.next(arg)
+    this.#clearConnCb = cb
+  }
+  clearConnectivity(){
+    this.#connArg$.next(null)
+    if (this.#clearConnCb) {
+      this.#clearConnCb()
+      this.#clearConnCb = null
+    }
+  }
 
   #clearDsCb: (() => void) | null = null
   showDatasets(showDsArg: ShowDatasetArg, cb: (() => void) | null = null): void {
@@ -199,8 +213,9 @@ export class ToolbarCmp implements DatasetDialogHandler {
     ),
     this.#showConnectivity$,
     this.#showDsArg$,
+    this.#connArg$,
   ]).pipe(
-    map(([ { ATP, selectedRegions, currentViewport, viewerMode, selectedPoint }, selectedFeature, useViewer, showConnectivity, showDsArg ]) => {
+    map(([ { ATP, selectedRegions, currentViewport, viewerMode, selectedPoint }, selectedFeature, useViewer, showConnectivity, showDsArg, connArg ]) => {
       return {
         selectedAtlas: ATP?.atlas,
         selectedTemplate: ATP?.template,
@@ -213,23 +228,34 @@ export class ToolbarCmp implements DatasetDialogHandler {
         useViewer,
         showConnectivity,
         showDsArg,
+        connArg,
       }
     }),
     shareReplay(1),
   )
 
-  constructor(private store: Store, datasetDialogSvc: DatasetDialogService){
+  constructor(private store: Store, datasetDialogSvc: DatasetDialogService, connectivityDialogSvc: ConnectivityDialogService){
     datasetDialogSvc.register(this)
-    this.ondestroy$.subscribe(() => datasetDialogSvc.deregister(this))
+    connectivityDialogSvc.register(this)
+    this.ondestroy$.subscribe(() => {
+      datasetDialogSvc.deregister(this)
+      connectivityDialogSvc.deregister(this)
+    })
 
-    this.view$.pipe(
+    /**
+     * on ATPR update, dismiss the shown dataset / connectivity views, since
+     * they were populated for the previous atlas/template/parcellation/region.
+     */
+    this.#atlasSelection$.pipe(
+      map(({ ATP, selectedRegions }) =>
+        `${ATP?.atlas?.id}\n${ATP?.template?.id}\n${ATP?.parcellation?.id}\n${selectedRegions.map(r => r.name).join(',')}`
+      ),
+      distinctUntilChanged(),
+      skip(1),
       takeUntil(this.ondestroy$),
-      map(v => v.selectedFeature),
-      filter(sf => !!sf),
     ).subscribe(() => {
-      if (this.findSwitch) {
-        this.findSwitch.open()
-      }
+      this.clearDataset()
+      this.clearConnectivity()
     })
   }
 

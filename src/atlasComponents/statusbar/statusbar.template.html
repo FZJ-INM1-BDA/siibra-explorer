@@ -271,7 +271,7 @@
                         {{ aggr.label }}
                     </div>
                     @for(el of aggr.elements; track el.label){
-                        <button mat-list-item (click)="openDatasets(nfeatureAggr, el, aggr.elements.length)">
+                        <button mat-list-item (click)="openDatasets(nfeatureAggr, el, el.elements.length)">
                             <span>
                                 {{ el.label }}
                             </span>
@@ -282,6 +282,19 @@
                     }
                 }
             }
+        }
+        @if(view.showRegionalConnectivity){
+            <mat-divider></mat-divider>
+            
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                other related features
+            </div>
+            
+            <button mat-list-item (click)="openRegionalConnectivity(view.selectedATP.parcellation, view.selectedRegions[0], view.selectedATP.template)">
+                <span>
+                    regional connectivity
+                </span>
+            </button>
         }
         @if(nfeatureAggr.allFeatures$ | async; as allfeatures){
             @if(allfeatures.length > 0){

@@ -4,11 +4,11 @@ import { SAPI } from "../sapi";
 import { select, Store } from "@ngrx/store";
 import { atlasAppearance, atlasSelection, userInteraction } from "src/state";
 import { BehaviorSubject, combineLatest, of } from "rxjs";
-import { map, switchMap, take, takeUntil } from "rxjs/operators";
+import { distinctUntilChanged, map, skip, switchMap, take, takeUntil } from "rxjs/operators";
 import { AngularMaterialModule } from "src/sharedModules";
 import { AvailableATPDirective } from "../sapi/core/availableATP.directive";
 import { GroupedParcellation, SapiViewsCoreParcellationModule } from "../sapiViews/core/parcellation";
-import { Feature, SxplrMap, SxplrParcellation, SxplrRegion } from "../sapi/sxplrTypes";
+import { Feature, SxplrMap, SxplrParcellation, SxplrRegion, SxplrTemplate } from "../sapi/sxplrTypes";
 import { DoiTemplate } from "src/ui/doi/doi.component";
 import { DialogModule } from "src/ui/dialogInfo";
 import { UtilModule } from "src/util";
@@ -31,8 +31,10 @@ import { DatasetAggregator } from "src/features/datasetAggregator.directive";
 import { FeatureModule } from "src/features";
 import { ListDirective } from "src/features/list/list.directive";
 import { DatasetDialogService, ShowDatasetArg } from "src/features/datasetDialog.handler";
+import { ConnectivityDialogService } from "src/features/connectivityDialog.handler";
 import { FeatureBase } from "src/features/base";
 import { AggregatedNFeature, AggregateNFeatureXform, NListDirective } from "src/features/list/nlist.directive";
+import { BANLIST_CONNECTIVITY, WHITELIST_CONNECTIVITY } from "src/features/connectivity/util";
 
 const allVersionsPipe = new AllVersionsParcs()
 const onlyShowNewestPipe = new OnlyShowNewestParc()
@@ -109,6 +111,7 @@ export class StatusbarCmp {
   #atpDir = inject(AvailableATPDirective)
   #ondestroy$ = inject(DestroyDirective).destroyed$
   #datasetDialogSvc = inject(DatasetDialogService)
+  #connectivityDialogSvc = inject(ConnectivityDialogService)
 
   DoiTemplate = DoiTemplate
 
@@ -121,6 +124,21 @@ export class StatusbarCmp {
     ).subscribe(v => {
       this.allParcVersions = v.allParcVersions
       this.currParcVerIdx = v.allParcVersions.findIndex(p => p.id === v?.selectedATP?.parcellation?.id)
+    })
+
+    /**
+     * on ATPR update, clear the shown dataset label, since it was populated for
+     * the previous atlas/template/parcellation/region.
+     */
+    this.view$.pipe(
+      map(({ selectedATP, selectedRegions }) =>
+        `${selectedATP?.atlas?.id}\n${selectedATP?.template?.id}\n${selectedATP?.parcellation?.id}\n${selectedRegions.map(r => r.name).join(',')}`
+      ),
+      distinctUntilChanged(),
+      skip(1),
+      takeUntil(this.#ondestroy$),
+    ).subscribe(() => {
+      this.#datasetLabel$.next(null)
     })
   }
 
@@ -217,6 +235,13 @@ export class StatusbarCmp {
       : suitableMaps.find(m => m.type === "LABELLED")
 
       const availableMaps = maps.filter(m => m.aggregation?.id === selectedMap?.aggregation?.id)
+
+      // regional connectivity is shown when a single region is selected on a
+      // whitelisted parcellation, and the current space is not banlisted.
+      const showRegionalConnectivity = selectedRegions.length === 1
+        && WHITELIST_CONNECTIVITY.PARCELLATION.includes(selectedATP?.parcellation?.id)
+        && !BANLIST_CONNECTIVITY.SPACE.includes(selectedATP?.template?.id)
+
       return {
         labels,
         selectedATP,
@@ -237,6 +262,7 @@ export class StatusbarCmp {
         aggregatedMap: mapAggregations,
         selectedAggregatedMap: selectedMap?.aggregation,
         datasetLabel,
+        showRegionalConnectivity,
       }
     })
   )
@@ -367,6 +393,10 @@ export class StatusbarCmp {
       throw new Error(`${idx} not defined`)
     }
     this.selectATP("parcellationId", p.id)
+  }
+
+  openRegionalConnectivity(parcellation: SxplrParcellation, region: SxplrRegion, template: SxplrTemplate){
+    this.#connectivityDialogSvc.openConnectivity({ parcellation, region, template })
   }
 
   selectFeature(feature: Feature){

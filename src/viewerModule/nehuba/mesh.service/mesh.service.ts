@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from "@angular/core";
 import { select, Store } from "@ngrx/store";
 import { combineLatest, Observable, of } from "rxjs";
-import { map, switchMap } from "rxjs/operators";
+import { distinctUntilChanged, map, switchMap } from "rxjs/operators";
 import { IMeshesToLoad } from '../constants'
 import { selectorAuxMeshes } from "../store";
 import { LayerCtrlEffects } from "../layerCtrl.service/layerCtrl.effects";
@@ -123,10 +123,21 @@ export class NehubaMeshService implements OnDestroy {
     })
   )
 
-  public loadMeshes$: Observable<IMeshesToLoad> = combineLatest([
-    this.#allSegmentMeshes$,
-    this.#selectedSegmentMeshes$,
-    this.#auxMesh$,
+  /**
+   * when a custom colormap (e.g. connectivity) is applied, the whole parcellation should be
+   * colorized. The segment visibility ({@link NehubaLayerControlService.segmentVis$}) already
+   * accounts for this, but nehuba's setMeshesToLoad clears visibleSegments as a side effect.
+   * So the meshes to load must likewise cover all segments, otherwise the layer holding the
+   * selected region collapses back to just that region.
+   */
+  #customColorMapExists$ = this.store$.pipe(
+    select(atlasAppearance.selectors.customLayers),
+    map(layers => layers.some(l => l.clType === "customlayer/colormap")),
+    distinctUntilChanged(),
+  )
+
+  #storeState$ = combineLatest([
+    
     this.store$.pipe(
       select(atlasSelection.selectors.selectedTemplate)
     ),
@@ -135,16 +146,30 @@ export class NehubaMeshService implements OnDestroy {
     ),
     this.store$.pipe(
       select(atlasAppearance.selectors.showAllSegMeshes)
-    )
+    ),
   ]).pipe(
-    switchMap(([ allSegMesh, selectedSegMesh, auxmesh, selectedTemplate, selectedParcellation, showAllMeshes ]) => {
+    map(([ selectedTemplate, selectedParcellation, showAllMeshes ]) => {
+      return {
+        selectedTemplate, selectedParcellation, showAllMeshes
+      }
+    })
+  )
+
+  public loadMeshes$: Observable<IMeshesToLoad> = combineLatest([
+    this.#allSegmentMeshes$,
+    this.#selectedSegmentMeshes$,
+    this.#auxMesh$,
+    this.#storeState$,
+    this.#customColorMapExists$,
+  ]).pipe(
+    switchMap(([ allSegMesh, selectedSegMesh, auxmesh, {selectedTemplate, selectedParcellation, showAllMeshes}, customColorMapExists ]) => {
 
       const atlasIsMeshed = meshedParcellation({ template: selectedTemplate || undefined, parcellation: selectedParcellation || undefined, })
       if (atlasIsMeshed) {
         return of(...allSegMesh)
       }
-      
-      if (showAllMeshes) {
+
+      if (showAllMeshes || customColorMapExists) {
         return of(...auxmesh, ...allSegMesh)
       }
       const hasSegSelected = selectedSegMesh.some(v => v.labelIndicies.length !== 0)
