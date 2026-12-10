@@ -2,8 +2,8 @@ import { Directive, inject, Pipe, PipeTransform } from "@angular/core";
 import { FeatureBase } from "../base";
 import { SAPI } from "src/atlasComponents/sapi";
 import { DestroyDirective } from "src/util/directives/destroy.directive";
-import { catchError, map, switchMap } from "rxjs/operators";
-import { combineLatest, forkJoin, of } from "rxjs";
+import { catchError, map, scan, startWith, switchMap, tap } from "rxjs/operators";
+import { BehaviorSubject, combineLatest, forkJoin, of } from "rxjs";
 import { translateV3Entities } from "src/atlasComponents/sapi/translateV3";
 import { Feature } from "src/atlasComponents/sapi/sxplrTypes";
 import { defaultdict } from "src/util/fn";
@@ -19,11 +19,20 @@ import { defaultdict } from "src/util/fn";
 
 export class NListDirective extends FeatureBase {
 
+  #nsBusy$ = new BehaviorSubject<Record<string, boolean>>({})
+  busy$ = this.#nsBusy$.pipe(
+    scan((acc, curr) => ({ ...acc, ...curr })),
+    map(record => Object.values(record).some(flag => !!flag))
+  )
+
   destroy$ = inject(DestroyDirective).destroyed$
 
   #featureGen(mode: "/feature_n/all" | "/feature_n/curated"){
     return this.TPRBbox$.pipe(
       switchMap(tpbr => {
+        const parckey = `${mode}::parc`
+        const spacekey = `${mode}::space`
+        
         const getParcRegPage = (page: number) => this.sapi.v3Get(mode, {
           query: {
             page,
@@ -34,7 +43,8 @@ export class NListDirective extends FeatureBase {
         })
         const parcRegFeat = tpbr?.parcellation?.id
         ? getParcRegPage(1).pipe(
-          switchMap(resp => this.sapi.iteratePages(resp, getParcRegPage))
+          switchMap(resp => this.sapi.iteratePages(resp, getParcRegPage)),
+          startWith([])
         )
         : of([])
 
@@ -48,18 +58,30 @@ export class NListDirective extends FeatureBase {
         })
         const spaceFeat = tpbr?.template?.id
         ? getSpacePage(1).pipe(
-          switchMap(resp => this.sapi.iteratePages(resp, getSpacePage))
+          switchMap(resp => this.sapi.iteratePages(resp, getSpacePage)),
+          startWith([])
         )
         : of([])
 
+        const setState = (key: string) => (state: boolean) => {
+          this.#nsBusy$.next({
+            [key]: state
+          })
+        }
+
+        const setParc = setState(parckey)
+        const setSpace = setState(spacekey)
+
         return combineLatest([
           parcRegFeat.pipe(
+            tap(() => setParc(true), () => setParc(false), () => setParc(false)),
             catchError(err => {
               console.error(`feature parc error:`, err)
               return of([])
             })
           ),
           spaceFeat.pipe(
+            tap(() => setSpace(true), () => setSpace(false), () => setSpace(false)),
             catchError(err => {
               console.error(`feature spec error:`, err)
               return of([])

@@ -237,7 +237,7 @@
         #nfeatureAggr="nfeatureAggregator"
         [template]="view.selectedATP.template"
         [parcellation]="view.selectedATP.parcellation"
-        [region]="view.selectedRegions.length > 1 ? view.selectedRegions[0] : null"
+        [region]="view.selectedRegions.length > 0 ? view.selectedRegions[0] : null"
         [ngTemplateOutlet]="btnTmpl"
         [ngTemplateOutletContext]="{
             name: view.datasetLabel || 'None selected',
@@ -255,6 +255,10 @@
     </ng-template>
 
     <ng-template #nFeatTmpl>
+        @if(nfeatureAggr.busy$ | async){
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
         <mat-action-list>
         
         @if(nfeatureAggr.curatedFeatures$ | async; as features){
@@ -281,6 +285,9 @@
         }
         @if(nfeatureAggr.allFeatures$ | async; as allfeatures){
             @if(allfeatures.length > 0){
+
+                <mat-divider></mat-divider>
+
                 <div mat-subheader class="text-muted dataset-category-subheader">
                     other related features
                 </div>
