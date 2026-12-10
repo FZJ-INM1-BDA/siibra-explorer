@@ -67,11 +67,11 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
   @Input("ng-layer-ctl-meta")
   meta: MetaV1Schema
 
-  _type: "image" | "segmentation" = "image"
+  _type: "image" | "segmentation" | "annotation" = "image"
 
   @Input("ng-layer-ctl-type")
   set type(value: string){
-    if (value === "segmentation") {
+    if (value === "segmentation" || value === "annotation") {
       this._type = value
     } else {
       this._type = "image"

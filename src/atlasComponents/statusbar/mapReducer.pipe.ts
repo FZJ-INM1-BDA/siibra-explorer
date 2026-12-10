@@ -135,12 +135,20 @@ const COLUMN_LABEL: Record<SxplrMap["type"], string> = {
 }
 const PARC_ID_MAPPING = {
   [IDS.PARCELLATION.JBABB]: "high resolution",
-  [IDS.PARCELLATION.WAXHOLM_ISOCORTEX]: "iso- and proisocortical"
-  // [IDS.PARCELLATION.D64]: "DiFuMo 64",
-  // [IDS.PARCELLATION.D128]: "DiFuMo 128",
-  // [IDS.PARCELLATION.D256]: "DiFuMo 256",
-  // [IDS.PARCELLATION.D512]: "DiFuMo 512",
-  // [IDS.PARCELLATION.D1024]: "DiFuMo 1024",
+  [IDS.PARCELLATION.WAXHOLM_ISOCORTEX]: "iso- and proisocortical",
+  [IDS.PARCELLATION.ISOCORTEX]: "Isocortex",
+  [IDS.PARCELLATION.CORTICAL_LAYERS]: "Cortical layers",
+  // fibre bundle parcellations share mapType + (no) version, so they merge away without a
+  // per-parcellation key. Override with their short names to keep each reachable.
+  [IDS.PARCELLATION.FIBER_DEEP]: "Deep fibre bundles",
+  [IDS.PARCELLATION.FIBER_SUPERFICIAL]: "Superficial fibre bundles",
+  [IDS.PARCELLATION.FIBER_SUPERFICIAL_HCP]: "Superficial fiber Bundles HCP",
+  // DiFuMo / functional modes resolutions likewise merge without a per-parcellation key.
+  [IDS.PARCELLATION.D64]: "Functional modes 64",
+  [IDS.PARCELLATION.D128]: "Functional modes 128",
+  [IDS.PARCELLATION.D256]: "Functional modes 256",
+  [IDS.PARCELLATION.D512]: "Functional modes 512",
+  [IDS.PARCELLATION.D1024]: "Functional modes 1024",
 }
 
 @Pipe({

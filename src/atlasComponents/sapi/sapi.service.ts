@@ -373,6 +373,13 @@ export class SAPI{
         forkJoin(
           maps
             .filter(map => !parcBanList.includes(map.parcellation['@id']))
+            // labelled maps are only renderable if they expose neuroglancer/precomputed
+            // (volumetric) or gii-label (surface); drop nii-only labelled maps that cannot
+            // be displayed by the viewer. statistical maps are unaffected.
+            .filter(map => map.maptype !== "LABELLED" || (map.volumes || []).some(vol =>
+              "neuroglancer/precomputed" in (vol.providedVolumes || {}) ||
+              "gii-label" in (vol.providedVolumes || {})
+            ))
             .map(map => translateV3Entities.translateMap(map))
         )
       ),

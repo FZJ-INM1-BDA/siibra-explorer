@@ -362,13 +362,17 @@ export class FeatureViewBase {
         return this.getGeomViewAs(feat).pipe(
           map(res => {
             const geomSvcDir = res['https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/directory']
-            return geomSvcDir['ingArtfactsUrls'].map(url => {
-              return {
-                url,
-                type: "geomsvc",
-                label: `Loading ...`
-              } as BaseGeomsvcViewAs
-            })
+            return geomSvcDir['ingArtfactsUrls']
+              // TODO: replace with a proper modality-based filter.
+              // For now, exclude tsv sources by their url suffix.
+              .filter(url => !url.replace(/\/$/, '').endsWith('/tsv'))
+              .map(url => {
+                return {
+                  url,
+                  type: "geomsvc",
+                  label: `Loading ...`
+                } as BaseGeomsvcViewAs
+              })
           }),
           catchError(() => of([]))
         )
