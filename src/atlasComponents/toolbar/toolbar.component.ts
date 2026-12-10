@@ -1,8 +1,8 @@
 import { CommonModule } from "@angular/common";
-import { Component, inject, ViewChild } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { select, Store } from "@ngrx/store";
 import { BehaviorSubject, combineLatest } from "rxjs";
-import { distinctUntilChanged, filter, map, shareReplay, skip, takeUntil } from "rxjs/operators";
+import { distinctUntilChanged, map, shareReplay, skip, takeUntil } from "rxjs/operators";
 import { AtlasDownloadModule } from "src/atlas-download/atlas-download.module";
 import { ExperimentalFlagDirective } from "src/experimental/experimental-flag.directive";
 import { FeatureModule } from "src/features";
