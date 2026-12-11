@@ -27,7 +27,7 @@ export class NListDirective extends FeatureBase {
 
   destroy$ = inject(DestroyDirective).destroyed$
 
-  #featureGen(mode: "/feature_n/all" | "/feature_n/curated"){
+  #featureGen(mode: "/feature_n/all"){
     return this.TPRBbox$.pipe(
       switchMap(tpbr => {
         const parckey = `${mode}::parc`
@@ -105,7 +105,46 @@ export class NListDirective extends FeatureBase {
     super()
   }
 
-  curatedFeatures$ = this.#featureGen("/feature_n/curated")
+  curatedFeatures$ = this.TPRBbox$.pipe(
+    switchMap(tpbr => {
+      const busykey = `curated`
+      
+      const getFeatPage = (page: number) => this.sapi.v3Get("/feature_n/curated", {
+        query: {
+          page,
+          size: 50,
+          parcellation_id: tpbr?.parcellation?.id,
+          region_id: tpbr?.region?.name,
+          space_id: tpbr?.template?.id
+        }
+      })
+      const feat$ = tpbr?.parcellation?.id
+      ? getFeatPage(1).pipe(
+        switchMap(resp => this.sapi.iteratePages(resp, getFeatPage)),
+        startWith([])
+      )
+      : of([])
+
+
+      const setState = (state: boolean) => {
+        this.#nsBusy$.next({
+          [busykey]: state
+        })
+      }
+
+
+      return feat$.pipe(
+        tap(() => setState(true), () => setState(false), () => setState(false))
+      )
+    }),
+    switchMap(
+      features => forkJoin(
+        features.map(feature =>
+          translateV3Entities.translateFeature(feature)
+        )
+      )
+    )
+  )
   allFeatures$ = this.#featureGen("/feature_n/all")
 }
 
