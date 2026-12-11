@@ -1,7 +1,7 @@
 <ng-template [ngIf]="view$ | async" let-view iav-media-query #media="iavMediaQuery">
 
     <!-- species -->
-    <ng-template [ngIf]="view.selectedATP.atlas" let-selectedAtlas>
+    @if(view.selectedATP.atlas; as selectedAtlas){
         <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
                 name: selectedAtlas.species,
                 icon: 'face',
@@ -10,7 +10,8 @@
                     current: selectedAtlas,
                     type: 'atlasId',
                     options: view.atlases,
-                    optionTemplate: atlasOptTmpl
+                    optionTemplate: atlasOptTmpl,
+                    prefixTmpl: atlasPrefixTmpl,
                 }
             }">
         </ng-template>
@@ -19,41 +20,64 @@
         <ng-template #atlasOptTmpl let-opt>
             {{ opt.species || opt.name }}
         </ng-template>
-        
-    </ng-template>
+
+        <ng-template #atlasPrefixTmpl>
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                available species
+            </div>
+        </ng-template>
+    }
 
     <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
     
     <!-- atlas aggregator -->
-    <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
-        name: view.selectedAggregatedMap?.name || 'Nothing selected',
-        icon: 'category',
-        category: 'atlas',
-        menuData: {
-            current: view.selectedAggregatedMap,
-            type: 'newatlas',
-            options: view.aggregatedMap,
-        }
-    }">
-    </ng-template>
+    @if(view.selectedAggregatedMap; as selectedAggrMap){
+        <ng-template 
+            [ngTemplateOutlet]="btnTmpl"
+            [ngTemplateOutletContext]="{
+                name: selectedAggrMap.name,
+                icon: 'category',
+                category: 'atlas',
+                menuData: {
+                    current: selectedAggrMap,
+                    type: 'newatlas',
+                    options: view.aggregatedMap,
+                    prefixTmpl: atlasPrefixTmpl,
+                }
+            }">
+        </ng-template>
+        <ng-template #atlasPrefixTmpl>
+            
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                available atlases
+            </div>
+        </ng-template>
+    } @else {
+        <ng-template [ngTemplateOutlet]="loadingTmpl"></ng-template>
+    }
 
     <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
 
-    <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
-        name: (view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions)?.name || 'Nothing selected',
-        icon: 'map',
-        suffixTmpl: mapSuffixTmpl,
-        category: 'map',
-        useNewMenu: true,
-        menuData: {
-            current: view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions,
-            type: null,
-            options: [],
-            optionTemplate: mapOptTmpl,
-            prefixTmpl: mapOptPrefixTmpl
-        }
-    }">
-    </ng-template>
+    @if(view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions; as selectedAtlasBundle){
+
+        <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
+            name: selectedAtlasBundle.name,
+            icon: 'map',
+            category: 'overlays',
+            useNewMenu: true,
+            menuData: {
+                current: selectedAtlasBundle,
+                type: null,
+                options: [],
+                optionTemplate: mapOptTmpl,
+                prefixTmpl: mapOptPrefixTmpl,
+                suffixTmpl: mapSuffixTmpl
+            }
+        }">
+        </ng-template>
+    } @else {
+        <ng-template [ngTemplateOutlet]="loadingTmpl"></ng-template>
+    }
 
     <!-- grid / pivot map selector: rows = parc versions, cols = map type -->
     <ng-template #mapGridTmpl>
@@ -96,6 +120,10 @@
 
     <ng-template #mapOptPrefixTmpl>
         @if(view.availableMaps | atlasMapRed : view.allParcVersions; as mapGroups){
+            
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                available overlays
+            </div>
             <mat-action-list iav-stop="mousedown click">
                 @for(grp of mapGroups; track grp.id){
                     <!-- version + mapType uniquely identify a map. the version is picked by the stepper,
@@ -135,10 +163,15 @@
     </ng-template>
 
     <ng-template #mapSuffixTmpl>
-        <ng-template [ngIf]="view.parcIsVersioned">
+
+        @if(view.parcIsVersioned){
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                versions
+            </div>
 
             <!-- stop propagating mouse events, to prevent popover from disappearing -->
             <section class="versioned-parc-ctl" iav-stop="mousedown mouseup click">
+                
 
                 <!-- parc version button -->
                 <ng-template [ngIf]="view.selectedATP.parcellation | isNewest : view.parcellations" [ngIfThen]="mapNewestTmpl"
@@ -170,7 +203,12 @@
                 </mat-slider>
             </section>
             <mat-divider></mat-divider>
-        </ng-template>
+        }
+
+        
+        <div mat-subheader class="text-muted dataset-category-subheader">
+            about current overlay
+        </div>
 
         <button mat-icon-button [sxplr-dialog]="DoiTemplate" [sxplr-dialog-size]="null" [sxplr-dialog-data]="{
                 title: view.selectedATP.parcellation.name,
@@ -201,21 +239,48 @@
     <mat-divider vertical class="statsbar-vert-divider"></mat-divider>
 
     <!-- template -->
-    <ng-template [ngIf]="view.selectedATP.template" let-selectedTemplate>
+    @if(view.selectedATP.template; as selectedTemplate){
         <ng-template [ngTemplateOutlet]="btnTmpl" [ngTemplateOutletContext]="{
                 name: selectedTemplate.shortName || selectedTemplate.name,
                 icon: 'view_in_ar',
                 category: 'space',
-                suffixTmpl: tmplSuffixTmpl,
                 menuData: {
                     current: selectedTemplate,
                     type: 'templateId',
                     selectATPArgs: view.selectedRegions | mapToProperty : 'name',
-                    options: view.selectedMap | mapToSpaces : view.availableMaps : view.templates
+                    options: view.selectedMap | mapToSpaces : view.availableMaps : view.templates,
+                    optionTemplate: spaceOptTmpl,
+                    suffixTmpl: tmplSuffixTmpl,
+                    prefixTmpl: tmplPrefixTmpl,
                 }
             }">
         </ng-template>
+
+        <!-- distinguish spaces that map the current parcellation from those only
+        reachable via the current aggregation -->
+        <ng-template #spaceOptTmpl let-opt>
+            <span class="menu-opt-text-container">
+                {{ opt.shortName || opt.name }}
+            </span>
+            @if(!opt.mapped){
+                <!-- <mat-icon class="small-icon text-muted sxplr-ml-1"
+                    matTooltip="The current parcellation is not mapped in this space. Selecting it will prompt for a compatible parcellation.">
+                    link_off
+                </mat-icon> -->
+            }
+        </ng-template>
+
+        <ng-template #tmplPrefixTmpl>
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                available spaces
+            </div>
+        </ng-template>
+
         <ng-template #tmplSuffixTmpl>
+            
+            <div mat-subheader class="text-muted dataset-category-subheader">
+                about current space
+            </div>
             <button mat-icon-button
                 [sxplr-dialog]="DoiTemplate"
                 [sxplr-dialog-size]="null"
@@ -228,7 +293,7 @@
                 <mat-icon>info</mat-icon>
             </button>
         </ng-template>
-    </ng-template>
+    }
     
     <sxplr-nav class="sxplr-ml-2"></sxplr-nav>
     <mat-divider vertical class="statsbar-vert-divider sxplr-ml-2 sxplr-mr-2"></mat-divider>
@@ -341,11 +406,11 @@
                 name: view.selectedRegions[0].name,
                 category: 'region',
                 icon: 'library_add_check',
-                suffixTmpl: singleRegionSuffixTmpl,
                 menuData: {
                     current: null,
                     type: null,
-                    options: []
+                    options: [],
+                    suffixTmpl: singleRegionSuffixTmpl
                 }
             }">
             </ng-template>
@@ -426,11 +491,11 @@
                 name: '(' + view.selectedRegions.length + ' selected regions)',
                 category: 'regions',
                 icon: 'account_tree',
-                suffixTmpl: multiRegionSuffixTmpl,
                 menuData: {
                     current: null,
                     type: null,
-                    options: []
+                    options: [],
+                    suffixTmpl: multiRegionSuffixTmpl
                 }
             }">
             </ng-template>
@@ -518,15 +583,13 @@
     </ng-template>
 
     <!-- button tmpl  -->
-    <ng-template #btnTmpl let-category="category" let-name="name" let-icon="icon" let-color="color" let-suffixTmpl="suffixTmpl" let-menuData="menuData" let-useNewMenu="useNewMenu">
+    <ng-template #btnTmpl let-category="category" let-name="name" let-icon="icon" let-color="color" let-menuData="menuData" let-useNewMenu="useNewMenu" let-prefixTmpl="prefixTmpl">
         <ng-template [ngIf]="(media.mediaBreakPoint$ | async) < 3"
             [ngIfElse]="nameBtnTmpl">
             <button mat-button
                 [color]="color || 'default'"
                 [matMenuTriggerFor]="useNewMenu ? newSelectMenu : selectATPMenu"
-                [matMenuTriggerData]="menuData | mergeObj : {
-                    suffixTmpl: suffixTmpl
-                }">
+                [matMenuTriggerData]="menuData">
                 <mat-icon>{{ icon }}</mat-icon>
             </button>
 
@@ -535,9 +598,7 @@
             <button mat-button
                 [color]="color || 'default'"
                 [matMenuTriggerFor]="useNewMenu ? newSelectMenu : selectATPMenu"
-                [matMenuTriggerData]="menuData | mergeObj : {
-                    suffixTmpl: suffixTmpl
-                }">
+                [matMenuTriggerData]="menuData">
                 <div class="category-text">{{category || '&nbsp;'}}</div>
                 <div class="btn-text-container">{{ name }}</div>
             </button>
@@ -546,10 +607,10 @@
     </ng-template>
 
     <!-- raw button tmpl -->
-    <ng-template #rawBtn let-category="category" let-name="name" let-icon="icon" let-onclick="onclick" let-color="color">
+    <ng-template #rawBtn let-category="category" let-name="name" let-icon="icon" let-onclick="onclick" let-color="color" let-disabled="disabled">
         <ng-template iav-media-query #media="iavMediaQuery" [ngIf]="(media.mediaBreakPoint$ | async) < 3"
             [ngIfElse]="nameBtnTmpl">
-            <button mat-button [color]="color || 'default'" (click)="onclick && onclick()">
+            <button mat-button [color]="color || 'default'" (click)="onclick && onclick()" [disabled]="!!disabled">
                 <mat-icon>{{ icon }}</mat-icon>
             </button>
 
@@ -630,8 +691,13 @@
             let-type="type"
             let-getSubMenu="getSubMenu"
             let-optionTemplate="optionTemplate"
+            let-prefixTmpl="prefixTmpl"
             let-suffixTmpl="suffixTmpl"
             let-selectATPArgs="selectATPArgs">
+
+            @if(prefixTmpl){
+                <ng-template [ngTemplateOutlet]="prefixTmpl"></ng-template>
+            }
 
             <button *ngFor="let opt of (groupedOptions || [])" mat-menu-item class="menu-button"
                 [matMenuTriggerFor]="selectATPSubMenu" [matMenuTriggerData]="{
@@ -744,4 +810,13 @@
             </button>
         </ng-template>
     </mat-menu>
+</ng-template>
+
+
+<!-- loading tmpl -->
+<ng-template #loadingTmpl>
+    <button mat-button disabled>
+        <!-- <mat-progress-bar mode="indeterminate"></mat-progress-bar> -->
+        <mat-spinner diameter="24"></mat-spinner>
+    </button>
 </ng-template>

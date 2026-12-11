@@ -134,7 +134,7 @@ const COLUMN_LABEL: Record<SxplrMap["type"], string> = {
   UNKNOWN: "Other",
 }
 const PARC_ID_MAPPING = {
-  [IDS.PARCELLATION.JBABB]: "high resolution",
+  [IDS.PARCELLATION.JBABB]: "individual space",
   [IDS.PARCELLATION.WAXHOLM_ISOCORTEX]: "iso- and proisocortical",
   [IDS.PARCELLATION.ISOCORTEX]: "Isocortex",
   [IDS.PARCELLATION.CORTICAL_LAYERS]: "Cortical layers",
@@ -252,6 +252,15 @@ export class GatherMapGrpClassifersPipe implements PipeTransform {
   }
 }
 
+/**
+ * A selectable space, annotated with whether the current parcellation is
+ * actually mapped in it. When `mapped` is false, the space is only reachable
+ * via the current aggregation (i.e. a different parcellation of the same
+ * aggregation is mapped there) and selecting it will prompt for a compatible
+ * parcellation.
+ */
+export type SpaceOption = SxplrTemplate & { mapped: boolean }
+
 @Pipe({
   name: 'mapToSpaces',
   pure: true,
@@ -259,10 +268,31 @@ export class GatherMapGrpClassifersPipe implements PipeTransform {
 })
 
 export class MapToSpacesPipe implements PipeTransform {
-  transform(selectedMap: SxplrMap, availableMaps: SxplrMap[], availableSpaces: SxplrTemplate[]): SxplrTemplate[] {
-    const filteredMaps = availableMaps.filter(m => m.parcellationId === selectedMap.parcellationId && selectedMap.type === m.type)
-    const spaceIdSet = new Set(filteredMaps.map(m => m.spaceId))
-    return availableSpaces.filter(sp => spaceIdSet.has(sp.id))
+  transform(selectedMap: SxplrMap, availableMaps: SxplrMap[], availableSpaces: SxplrTemplate[]): SpaceOption[] {
+    if (!selectedMap) {
+      return []
+    }
+    // `availableMaps` is already scoped to the current aggregation by the caller.
+    const sameTypeMaps = availableMaps.filter(m => m.type === selectedMap.type)
+
+    // spaces in which the current parcellation is mapped (the original behaviour)
+    const mappedSpaceIds = new Set(
+      sameTypeMaps
+        .filter(m => m.parcellationId === selectedMap.parcellationId)
+        .map(m => m.spaceId)
+    )
+
+    // when an aggregation is available, broaden the candidate spaces to every
+    // space covered by the aggregation; otherwise fall back to the parcellation
+    // scoped spaces.
+    const hasAggregation = !!selectedMap.aggregation?.id
+    const candidateSpaceIds = hasAggregation
+      ? new Set(sameTypeMaps.map(m => m.spaceId))
+      : mappedSpaceIds
+
+    return availableSpaces
+      .filter(sp => candidateSpaceIds.has(sp.id))
+      .map(sp => ({ ...sp, mapped: mappedSpaceIds.has(sp.id) }))
   }
 }
 

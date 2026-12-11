@@ -448,12 +448,13 @@ export class SAPI{
     if (!parc) {
       return throwError(`parc cannot be empty!`)
     }
-    if (this.#parcIdToTmplMap.has(parc.id)) {
-      return of(this.#parcIdToTmplMap.get(parc.id))
+    const cached = this.#parcIdToTmplMap.get(parc.id)
+    if (cached) {
+      return of(cached)
     }
     return this.getAllSpaces(atlas).pipe(
       switchMap(spaces => 
-        this.getMaps(parc.id, null, "LABELLED").pipe(
+        this.getMaps(parc.id, undefined, "LABELLED").pipe(
           map(maps => {
             const supportedSpaceIds = new Set(maps.map(m => m.space["@id"]))
             const supportedSpaces = spaces.filter(s => supportedSpaceIds.has(s.id))
