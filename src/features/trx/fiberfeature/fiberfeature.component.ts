@@ -371,9 +371,7 @@ export class FiberFeatureCmp extends TRXBase {
     (window as any).nehubaViewer.setSegmentsColors(cm, FIBER_OVERVIEW_LAYER_ID);
 
     setTimeout(() => {
-      (window as any).nehubaViewer.setMeshesToLoad(segments, {
-        name: FIBER_OVERVIEW_LAYER_ID
-      })
+      (window as any).nehubaViewer.setMeshesToLoad(segments, FIBER_OVERVIEW_LAYER_ID)
     }, 1000)
   }
 

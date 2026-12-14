@@ -96,9 +96,7 @@ export class TRXBase {
     }, FIBER_DETAIL_LAYER_ID);
 
     setTimeout(() => {
-      (window as any).nehubaViewer.setMeshesToLoad([0], {
-        name: FIBER_DETAIL_LAYER_ID
-      });
+      (window as any).nehubaViewer.setMeshesToLoad([0], FIBER_DETAIL_LAYER_ID);
     }, 1000)
   }
 }

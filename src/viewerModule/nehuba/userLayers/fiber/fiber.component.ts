@@ -76,9 +76,7 @@ export class FiberUI implements OnDestroy, OnChanges{
     this.#layer = (window as any).nehubaViewer.addLayer(opt, FIBER_LAYER_ID)
 
     setTimeout(() => {
-      (window as any).nehubaViewer.setMeshesToLoad(this.ids, {
-        name: FIBER_LAYER_ID
-      })
+      (window as any).nehubaViewer.setMeshesToLoad(this.ids, FIBER_LAYER_ID)
     }, 1000)
   }
 }
