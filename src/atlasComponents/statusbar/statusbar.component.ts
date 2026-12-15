@@ -426,6 +426,10 @@ export class StatusbarCmp {
     })
     this.#datasetLabel$.next(lbl)
   }
+
+  clearDataset(){
+    this.#datasetDialogSvc.showDatasets(null, null)
+  }
   
   #keyListenerConfigBase = {
     type: 'keydown' as const,

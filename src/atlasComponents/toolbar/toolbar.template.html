@@ -24,6 +24,13 @@
             <mat-icon>widgets</mat-icon>
         </button>
 
+        @if(view.isBB){
+            <button mat-icon-button class="sxplr-pe-all"
+                (click)="hatTip()">
+                <mat-icon>school</mat-icon>
+            </button>
+        }
+
         <div class="collapser sxplr-pe-none"
             [ngClass]="{
                 'collapsed': bannerCollapsed.switchState$ | async

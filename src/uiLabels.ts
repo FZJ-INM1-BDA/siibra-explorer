@@ -32,6 +32,8 @@ export const enLabels = {
   NEWEST_VERSION: "newest version",
   GOTO_NEWEST_VERSION: "go to newest version",
 
+  STATISTICAL_OVERLAY_AUTO: "Statistical overlays cannot be selected manually. They are shown automatically when a single region is selected.",
+
   TOGGLE_SPATIAL_BOXES: "toggle spatial data feature locations",
 
   TOGGLE_SIDE_PANELS: "toggle side panels",

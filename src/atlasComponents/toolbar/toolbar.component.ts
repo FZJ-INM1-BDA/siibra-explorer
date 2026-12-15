@@ -31,6 +31,8 @@ import { Feature } from "../sapi/sxplrTypes";
 import { TFace, TSandsPoint } from "src/util/types";
 import { TextSearchFeatureXform } from "src/features/textSearch.pipe";
 import { FormsModule } from "@angular/forms";
+import { IDS } from "../sapi";
+import { NehubaLayerControlService } from "src/viewerModule/nehuba/layerCtrl.service";
 
 @Component({
   selector: 'sxplr-tool-bar',
@@ -106,7 +108,8 @@ export class ToolbarCmp implements DatasetDialogHandler, ConnectivityDialogHandl
   }
 
   #clearDsCb: (() => void) | null = null
-  showDatasets(showDsArg: ShowDatasetArg, cb: (() => void) | null = null): void {
+  showDatasets(showDsArg: ShowDatasetArg|null, cb: (() => void) | null = null): void {
+    this.clearDataset()
     this.#showDsArg$.next(showDsArg)
     this.#clearDsCb = cb
   }
@@ -216,6 +219,7 @@ export class ToolbarCmp implements DatasetDialogHandler, ConnectivityDialogHandl
     this.#connArg$,
   ]).pipe(
     map(([ { ATP, selectedRegions, currentViewport, viewerMode, selectedPoint }, selectedFeature, useViewer, showConnectivity, showDsArg, connArg ]) => {
+      const isBB = ATP?.template?.id === IDS.TEMPLATES.BIG_BRAIN
       return {
         selectedAtlas: ATP?.atlas,
         selectedTemplate: ATP?.template,
@@ -229,10 +233,40 @@ export class ToolbarCmp implements DatasetDialogHandler, ConnectivityDialogHandl
         showConnectivity,
         showDsArg,
         connArg,
+        isBB
       }
     }),
     shareReplay(1),
   )
+
+  hatTip(){
+    const layername = "hat"
+    NehubaLayerControlService.RegisterLayerName(layername)
+    const segments = [11,12, ]
+
+    const opt = {
+      "type": "segmentation",
+      "opacity": 1,
+      "clType": "customlayer/nglayer",
+      "segments": segments,
+      "transform": [[0.3486808240413666, 0.013240118511021137, -0.48810434341430664, 39500000.0], [-0.46476611495018005, -0.1749013066291809, -0.33675193786621094, -5100000.0], [-0.14971478283405304, 0.5737892985343933, -0.09138496220111847, 67500000.0], [0.0, 0.0, 0.0, 1.0]],
+      "source": `precompmesh://https://data-proxy.ebrains.eu/api/v1/buckets/interactive-atlas-viewer/pictures/hat`,
+    }
+
+    ;(window as any).nehubaViewer.addLayer(opt, layername)
+    
+    ;(window as any).nehubaViewer.setSegmentsColors({
+      11: [1, 0, 0],
+      12: [1, 1, 1],
+      // 111: [1, 0, 0],
+      // 112: [1, 1, 1],
+    }, layername);
+
+    setTimeout(() => {
+      (window as any).nehubaViewer.setMeshesToLoad(segments, layername);
+    }, 1000)
+
+  }
 
   constructor(private store: Store, datasetDialogSvc: DatasetDialogService, connectivityDialogSvc: ConnectivityDialogService){
     datasetDialogSvc.register(this)

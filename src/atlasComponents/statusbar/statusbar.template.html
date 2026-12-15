@@ -129,15 +129,30 @@
                     <!-- version + mapType uniquely identify a map. the version is picked by the stepper,
                     so only show the mapType options for the currently selected version (unversioned maps have no stepper) -->
                     @if(grp.classifiers['version'] === 'unknown' || grp.classifiers['version'] === view.selectedATP.parcellation.versionName){
-                        <button mat-list-item
-                            (click)="selectSome('maps', grp.maps, regionsToRegionNames(view.selectedRegions))">
+                        <!-- statistical overlays cannot be picked manually; they are auto-selected
+                        when a single region is selected. show them disabled with an explanation. -->
+                        @if(grp.classifiers['mapType'] === 'statistical'){
+                            <span [matTooltip]="view.labels.STATISTICAL_OVERLAY_AUTO">
+                                <button mat-list-item disabled>
 
-                            <mat-icon matListItemIcon fontSet="fas"
-                                [fontIcon]="grp.id === (view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions)?.id ? 'fa-circle' : 'fa-none'">
-                            </mat-icon>
+                                    <mat-icon matListItemIcon fontSet="fas"
+                                        [fontIcon]="grp.id === (view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions)?.id ? 'fa-circle' : 'fa-none'">
+                                    </mat-icon>
 
-                            <span matListItemTitle class="menu-opt-text-container">{{ grp.label }}</span>
-                        </button>
+                                    <span matListItemTitle class="menu-opt-text-container">{{ grp.label }}</span>
+                                </button>
+                            </span>
+                        } @else {
+                            <button mat-list-item
+                                (click)="selectSome('maps', grp.maps, regionsToRegionNames(view.selectedRegions))">
+
+                                <mat-icon matListItemIcon fontSet="fas"
+                                    [fontIcon]="grp.id === (view.selectedMap | currAtlasMapRed : view.availableMaps : view.allParcVersions)?.id ? 'fa-circle' : 'fa-none'">
+                                </mat-icon>
+
+                                <span matListItemTitle class="menu-opt-text-container">{{ grp.label }}</span>
+                            </button>
+                        }
                     }
                 }
             </mat-action-list>
@@ -207,7 +222,7 @@
 
         
         <div mat-subheader class="text-muted dataset-category-subheader">
-            about current overlay
+            current overlay
         </div>
 
         <button mat-icon-button [sxplr-dialog]="DoiTemplate" [sxplr-dialog-size]="null" [sxplr-dialog-data]="{
@@ -279,7 +294,7 @@
         <ng-template #tmplSuffixTmpl>
             
             <div mat-subheader class="text-muted dataset-category-subheader">
-                about current space
+                current space
             </div>
             <button mat-icon-button
                 [sxplr-dialog]="DoiTemplate"
@@ -319,6 +334,12 @@
 
     </ng-template>
 
+    @if(view.datasetLabel){
+        <button mat-icon-button color="warn" (click)="clearDataset()">
+            <mat-icon>close</mat-icon>
+        </button>
+    }
+
     <ng-template #nFeatTmpl>
         @if(nfeatureAggr.busy$ | async){
             <mat-progress-bar mode="indeterminate"></mat-progress-bar>
@@ -352,7 +373,7 @@
             <mat-divider></mat-divider>
             
             <div mat-subheader class="text-muted dataset-category-subheader">
-                other related features
+                specialized view
             </div>
             
             <button mat-list-item (click)="openRegionalConnectivity(view.selectedATP.parcellation, view.selectedRegions[0], view.selectedATP.template)">

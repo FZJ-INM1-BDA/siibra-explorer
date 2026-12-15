@@ -26,7 +26,7 @@ export interface ShowDatasetArg {
  * (features) of a given type to the user — e.g. `ToolbarCmp`.
  */
 export abstract class DatasetDialogHandler {
-  abstract showDatasets(arg: ShowDatasetArg, cb: (() => void)|null): void
+  abstract showDatasets(arg: ShowDatasetArg|null, cb: (() => void)|null): void
 }
 
 /**
@@ -53,7 +53,7 @@ export class DatasetDialogService {
     }
   }
 
-  showDatasets(arg: ShowDatasetArg, dismissCb: (() => void) | null = null): void {
+  showDatasets(arg: ShowDatasetArg|null, dismissCb: (() => void) | null = null): void {
     this.#handler?.showDatasets(arg, dismissCb)
   }
 }
