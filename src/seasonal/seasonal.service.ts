@@ -23,7 +23,6 @@ export class SeasonalService {
     @Inject(DOCUMENT) private document: Document,
     @Inject(Store) private store: Store
   ){
-    console.log("foo?")
   }
 
   /**
@@ -41,7 +40,6 @@ export class SeasonalService {
    * Put the whimsy here.
    */
   init(): void {
-    console.log(this.isSeason)
     if (!this.isSeason) {
       return
     }
