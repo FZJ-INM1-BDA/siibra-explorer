@@ -214,8 +214,12 @@
                     [step]="1"
                     [displayWith]="formatVersionedParcLabel.bind(this)"
                     discrete>
-                    <input matSliderThumb [value]="currParcVerIdx" (valueChange)="selectParcVersionIdx($event)">
+                    <input matSliderThumb [value]="currParcVerIdx" [disabled]="isLoadingParcVer" (valueChange)="selectParcVersionIdx($event)">
                 </mat-slider>
+
+                @if(isLoadingParcVer){
+                    <mat-spinner class="versioned-parc-ctl-btn" diameter="20"></mat-spinner>
+                }
             </section>
             <mat-divider></mat-divider>
         }

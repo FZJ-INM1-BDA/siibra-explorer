@@ -117,6 +117,16 @@ export class StatusbarCmp {
 
   allParcVersions: SxplrParcellation[] = []
   currParcVerIdx: number = -1
+  /**
+   * Index of the parcellation version currently being switched to. `null` when
+   * no switch is in flight. While set, the version slider shows a spinner and
+   * is disabled to prevent further selection until the new version has loaded.
+   */
+  loadingParcVerIdx: number | null = null
+
+  get isLoadingParcVer(): boolean {
+    return this.loadingParcVerIdx !== null
+  }
 
   constructor(private store: Store, private sapi: SAPI) {
     this.view$.pipe(
@@ -124,6 +134,10 @@ export class StatusbarCmp {
     ).subscribe(v => {
       this.allParcVersions = v.allParcVersions
       this.currParcVerIdx = v.allParcVersions.findIndex(p => p.id === v?.selectedATP?.parcellation?.id)
+      // the requested version is now reflected in the state: loading is done
+      if (this.loadingParcVerIdx !== null && this.currParcVerIdx === this.loadingParcVerIdx) {
+        this.loadingParcVerIdx = null
+      }
     })
 
     /**
@@ -392,6 +406,10 @@ export class StatusbarCmp {
     if (!p) {
       throw new Error(`${idx} not defined`)
     }
+    // keep the thumb at the requested position and surface the loading state
+    // until view$ emits with the new version selected.
+    this.loadingParcVerIdx = idx
+    this.currParcVerIdx = idx
     this.selectATP("parcellationId", p.id)
   }
 

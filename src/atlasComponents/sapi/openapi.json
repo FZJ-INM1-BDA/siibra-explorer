@@ -65,6 +65,49 @@
         }
       }
     },
+    "/feature/{feature_id}/resources": {
+      "get": {
+        "tags": [
+          "feature"
+        ],
+        "summary": "Get Single Feature Resources",
+        "description": "Get resources from feature",
+        "operationId": "get_single_feature_resources_feature__feature_id__resources_get",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feature Id"
+            },
+            "name": "feature_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/feature/{feature_id}/download": {
       "get": {
         "tags": [
@@ -3444,6 +3487,78 @@
         "title": "DataFrameModel",
         "description": "DataFrameModel"
       },
+      "DatumCollection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "modality": {
+            "type": "string",
+            "title": "Modality"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "collection"
+            ],
+            "title": "Format"
+          },
+          "urls": {
+            "items": {
+              "$ref": "#/components/schemas/DatumDict"
+            },
+            "type": "array",
+            "title": "Urls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "modality",
+          "format",
+          "urls"
+        ],
+        "title": "DatumCollection"
+      },
+      "DatumDict": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "protocol": {
+            "type": "string",
+            "title": "Protocol"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "modality": {
+            "type": "string",
+            "title": "Modality"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "protocol",
+          "label",
+          "modality",
+          "format",
+          "path"
+        ],
+        "title": "DatumDict"
+      },
       "EbrainsDatasetModel": {
         "properties": {
           "@type": {
@@ -3698,12 +3813,20 @@
           "ingArtfactsUrls.log": {
             "type": "string",
             "title": "Ingartfactsurls.Log"
+          },
+          "passthrough": {
+            "items": {
+              "$ref": "#/components/schemas/DatumCollection"
+            },
+            "type": "array",
+            "title": "Passthrough"
           }
         },
         "type": "object",
         "required": [
           "ingArtfactsUrls",
-          "ingArtfactsUrls.log"
+          "ingArtfactsUrls.log",
+          "passthrough"
         ],
         "title": "GeomSvcMetaResp"
       },

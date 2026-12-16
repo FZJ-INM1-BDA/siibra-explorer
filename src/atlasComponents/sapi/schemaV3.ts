@@ -14,6 +14,13 @@ export interface paths {
      */
     get: operations["get_single_feature_plot_feature__feature_id__plotly_get"]
   }
+  "/feature/{feature_id}/resources": {
+    /**
+     * Get Single Feature Resources 
+     * @description Get resources from feature
+     */
+    get: operations["get_single_feature_resources_feature__feature_id__resources_get"]
+  }
   "/feature/{feature_id}/download": {
     /**
      * Get Single Feature Download 
@@ -688,6 +695,35 @@ export interface components {
       /** Data */
       data?: (any[])[]
     }
+    /** DatumCollection */
+    DatumCollection: {
+      /** Id */
+      id: string
+      /** Modality */
+      modality: string
+      /**
+       * Format 
+       * @enum {string}
+       */
+      format: "collection"
+      /** Urls */
+      urls: (components["schemas"]["DatumDict"])[]
+    }
+    /** DatumDict */
+    DatumDict: {
+      /** Id */
+      id: string
+      /** Protocol */
+      protocol: string
+      /** Label */
+      label: string
+      /** Modality */
+      modality: string
+      /** Format */
+      format: string
+      /** Path */
+      path: string
+    }
     /**
      * EbrainsDatasetModel 
      * @description EbrainsDatasetModel
@@ -799,6 +835,8 @@ export interface components {
       ingArtfactsUrls: (string)[]
       /** Ingartfactsurls.Log */
       "ingArtfactsUrls.log": string
+      /** Passthrough */
+      passthrough: (components["schemas"]["DatumCollection"])[]
     }
     /** GeomSvcModel */
     GeomSvcModel: {
@@ -1547,11 +1585,11 @@ export interface components {
       /** Unit */
       unit?: string
       /** Boundary Positions */
-      boundary_positions: {
+      boundary_positions?: {
         [key: string]: number | undefined
       }
       /** Boundaries Mapped */
-      boundaries_mapped: boolean
+      boundaries_mapped?: boolean
     }
     /**
      * SiibraEbrainsDataFeatureModel 
@@ -1897,6 +1935,31 @@ export interface operations {
       200: {
         content: {
           "application/json": Record<string, never>
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"]
+        }
+      }
+    }
+  }
+  get_single_feature_resources_feature__feature_id__resources_get: {
+    /**
+     * Get Single Feature Resources 
+     * @description Get resources from feature
+     */
+    parameters: {
+      path: {
+        feature_id: string
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MetaResp"]
         }
       }
       /** @description Validation Error */

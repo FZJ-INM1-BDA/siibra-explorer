@@ -1,5 +1,5 @@
 import { Directive, Inject, Input } from "@angular/core";
-import { BehaviorSubject, combineLatest, concat, from, Observable, of } from "rxjs";
+import { BehaviorSubject, combineLatest, concat, forkJoin, from, merge, Observable, of } from "rxjs";
 import { catchError, debounceTime, distinctUntilChanged, map, scan, shareReplay, startWith, switchMap, tap, withLatestFrom } from "rxjs/operators";
 import { SAPI } from "src/atlasComponents/sapi";
 import { Feature, SimpleCompoundFeature, SxplrRegion, SxplrTemplate, VoiFeature } from "src/atlasComponents/sapi/sxplrTypes";
@@ -12,6 +12,8 @@ type ExtraParams = Partial<{
   regions: SxplrRegion[]
   space: SxplrTemplate
 }>
+
+const GEOM_DIR_KEY = "https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/directory"
 
 type PlotlyResponse = PathReturn<"/feature/{feature_id}/plotly">
 
@@ -156,7 +158,12 @@ type TmpGeomSvcFiber = {
   detail: string
 } & ViewAsLabel
 
-export type ViewAs = VolumesViewAs | PlotlyViewAs | BaseGeomsvcViewAs | TmpGeomSvcFiber
+type CollectionViewAs = {
+  type: "collection"
+  items: VolumesViewAs[]
+} & ViewAsLabel
+
+export type ViewAs = VolumesViewAs | PlotlyViewAs | BaseGeomsvcViewAs | TmpGeomSvcFiber | CollectionViewAs
 
 @Directive({
   selector: '[feature-view-base]',
@@ -174,12 +181,99 @@ export class FeatureViewBase {
    * `<mat-select>`) to the {@link ViewAs} union so the template type-checker
    * can narrow it under `@switch (opt.type)`.
    */
-  asViewAs(opt: unknown): ViewAs {
-    return opt as ViewAs
+  asViewAs(opt: unknown): opt is ViewAs {
+    return true
   }
 
   isBaseGeomSvcViewAs(opt: unknown): opt is BaseGeomsvcViewAs {
     return (opt as any)['type'] === "geomsvc"
+  }
+
+  getResViewAs(feat: Feature) {
+    return this.sapi.v3Get("/feature/{feature_id}/resources", {
+      path: {
+        feature_id: feat.id
+      }
+    }).pipe(
+      switchMap(res => {
+        const geomSvcDir = res[GEOM_DIR_KEY]
+        const _get = (type: "meta.json" | "info") => (baseurl: string) => {
+          return from(
+            fetch(`${baseurl}/${type}`)
+              .then(res => {
+                if (!res.ok) {
+                  throw new Error(`Error: ${res.statusText}`)
+                }
+                return res.json()
+              })
+              .then(value => {
+                return {
+                  path: baseurl,
+                  type: type,
+                  value: value,
+                }
+              })
+          ).pipe(
+            catchError(() => of({
+              path: baseurl,
+              type: type,
+              value: null,
+            }))
+          )
+        }
+        const _getInfo = _get("info")
+        const _getMeta = _get("meta.json")
+
+        const passthroughs = (geomSvcDir['passthrough'] || [])
+
+        // one observable per passthrough, each resolving its own urls
+        const passthroughObs = passthroughs.map(passthrough => {
+          const urlObs = passthrough.urls
+            .flatMap(url => [_getInfo(url.path), _getMeta(url.path)])
+
+          // forkJoin([]) completes without emitting, so guard empty urls
+          const metaArr$ = urlObs.length
+            ? forkJoin(urlObs)
+            : of([] as { path: string, type: "meta.json" | "info", value: any }[])
+
+          return metaArr$.pipe(
+            map(metaArr => {
+              const getValue = (type: "info" | "meta.json") => (url: string) =>
+                metaArr.find(u => u.path === url && u.type === type)?.value
+              const getInfo = getValue("info")
+              const getMeta = getValue("meta.json")
+
+              const someMeta = metaArr.find(v => v.type === "meta.json" && v.value)?.value
+
+              const col: VolumesViewAs = {
+                label: passthrough.modality,
+                type: 'volumes',
+                volumes: []
+              }
+              for (const url of passthrough.urls) {
+                const info = getInfo(url.path)
+                const meta = getMeta(url.path)
+                if (info) {
+                  col.volumes.push({
+                    format: "neuroglancer-precomputed",
+                    info,
+                    transform: (meta || someMeta)['transform'],
+                    url: url.path,
+                    meta: meta || someMeta,
+                  })
+                }
+              }
+              return col.volumes.length ? [col] : []
+            })
+          )
+        })
+
+        // combine all passthroughs into a single emission of VolumesViewAs[]
+        return passthroughObs.length
+          ? forkJoin(passthroughObs).pipe(map(cols => cols.flat()))
+          : of([] as VolumesViewAs[])
+      }),
+    )
   }
 
   getGeomViewAs(feat: Feature) {
@@ -361,7 +455,9 @@ export class FeatureViewBase {
         }
         return this.getGeomViewAs(feat).pipe(
           map(res => {
-            const geomSvcDir = res['https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/directory']
+            const geomSvcDir = res[GEOM_DIR_KEY]
+            
+
             return geomSvcDir['ingArtfactsUrls']
               // TODO: replace with a proper modality-based filter.
               // For now, exclude tsv sources by their url suffix.
@@ -377,6 +473,14 @@ export class FeatureViewBase {
           catchError(() => of([]))
         )
       }),
+    ),
+    this.#feature$.pipe(
+      switchMap(f => {
+        if (!f) {
+          return of([])
+        }
+        return this.getResViewAs(f)
+      })
     )
   ]).pipe(
     startWith([] as ViewAs[][]),

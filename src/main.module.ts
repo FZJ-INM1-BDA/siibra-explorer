@@ -52,6 +52,7 @@ import { KCodeModule } from "./experimental/experimental.module"
 import { FreeModeModule } from './freeModeModule';
 import { SxplrSnackBarSvc } from './components';
 import { SxplrOverlaySvc } from './components/overlay';
+import { SeasonalModule } from './seasonal/seasonal.module';
 
 @NgModule({
   imports: [
@@ -80,6 +81,7 @@ import { SxplrOverlaySvc } from './components/overlay';
     ]),
     RootStoreModule,
     KCodeModule,
+    SeasonalModule,
   ],
   declarations: [
     AtlasViewer,
