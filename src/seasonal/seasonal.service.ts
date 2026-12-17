@@ -1,10 +1,10 @@
 import { DOCUMENT } from "@angular/common";
 import { Inject, Injectable } from "@angular/core";
-import { select, Store } from "@ngrx/store";
-import { concat, from, timer } from "rxjs";
-import { distinctUntilChanged, map, switchMap, tap } from "rxjs/operators";
+import { Store } from "@ngrx/store";
+import { from } from "rxjs";
+import { map, switchMap } from "rxjs/operators";
 import { IDS } from "src/atlasComponents/sapi";
-import { atlasAppearance, atlasSelection } from "src/state";
+import { atlasAppearance } from "src/state";
 import { fromRootStore } from "src/state/atlasSelection";
 import { getShaderFromMeta } from "src/util/fn";
 

@@ -1,5 +1,5 @@
 import { Directive, Inject, Input } from "@angular/core";
-import { BehaviorSubject, combineLatest, concat, forkJoin, from, merge, Observable, of } from "rxjs";
+import { BehaviorSubject, combineLatest, concat, forkJoin, from, Observable, of } from "rxjs";
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, scan, shareReplay, startWith, switchMap, tap, withLatestFrom } from "rxjs/operators";
 import { SAPI } from "src/atlasComponents/sapi";
 import { Feature, SimpleCompoundFeature, SxplrRegion, SxplrTemplate, VoiFeature } from "src/atlasComponents/sapi/sxplrTypes";
@@ -187,7 +187,7 @@ export class FeatureViewBase {
    * `<mat-select>`) to the {@link ViewAs} union so the template type-checker
    * can narrow it under `@switch (opt.type)`.
    */
-  asViewAs(opt: unknown): opt is ViewAs {
+  asViewAs(_opt: unknown): _opt is ViewAs {
     return true
   }
 
