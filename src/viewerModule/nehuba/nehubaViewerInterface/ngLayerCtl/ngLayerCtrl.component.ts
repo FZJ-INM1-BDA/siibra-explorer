@@ -95,7 +95,7 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
     this.opacity = Number(val)
   }
   
-  transform: Mat4 = idMat4
+  transform: Mat4 | null = null
 
   @Input('ng-layer-ctl-transform')
   set _transform(xform: undefined | string | Mat4 | number[][]) {
@@ -168,6 +168,9 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
       if (this.format === "zarr2") {
         format = "zarr://"
       }
+      if (this.format === "nifti") {
+        format = "nifti://"
+      }
       
       this.store.dispatch(
         atlasAppearance.actions.addCustomLayers({
@@ -175,7 +178,7 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
             id: name,
             legacySpecFlag: 'old',
             shader: this.shader,
-            transform: this.transform,
+            ...(this.transform ? { transform: this.transform } : {}),
             clType: 'customlayer/nglayer',
             source: `${format}${this.source}`,
             opacity: this.opacity,
@@ -199,11 +202,13 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
   setOrientation(): void {
     const { mat4, quat, vec3 } = this.exportNehuba
 
+    const transform = this.transform || idMat4
+
     /**
      * glMatrix seems to store the matrix in transposed format
      */
 
-    const m = mat4.fromValues(...this.transform.flatMap(v => v))
+    const m = mat4.fromValues(...transform.flatMap(v => v))
     mat4.transpose(m, m)
 
     let position: number[]|undefined = undefined
@@ -318,7 +323,7 @@ export class NgLayerCtrlCmp implements OnChanges, OnDestroy{
     }
 
     if (!orientation) {
-      const _value = getPositionOrientation(mat4, vec3, quat, this.transform)
+      const _value = getPositionOrientation(mat4, vec3, quat, transform)
       orientation = Array.from(_value.orientation)
     }
     this.store.dispatch(

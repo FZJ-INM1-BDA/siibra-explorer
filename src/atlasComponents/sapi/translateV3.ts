@@ -400,6 +400,18 @@ class TranslateV3 {
       meta?: MetaV1Schema
     }> = {}
     for (const key in input) {
+      if (key === "nii") {
+        returnObj[key] = {
+          format: "nifti",
+          url: input[key],
+          transform: null as any,
+          meta: {
+            preferredColormap: ["magma"],
+          } as any,
+          info: null as any,
+        }
+        continue
+      }
       if (key !== 'neuroglancer/precomputed' && key !== 'zarr2') {
         continue
       }
@@ -925,7 +937,7 @@ class TranslateV3 {
   // }
 
   async translateVoiFeature(feat: SapiSpatialFeatureModel): Promise<VoiFeature> {
-    const [superObj, { loc: center }, { loc: maxpoint }, { loc: minpoint }, { "neuroglancer/precomputed": precomputedVol, "zarr2": zarrVol }] = await Promise.all([
+    const [superObj, { loc: center }, { loc: maxpoint }, { loc: minpoint }, { "neuroglancer/precomputed": precomputedVol, "zarr2": zarrVol, nii }] = await Promise.all([
       this.translateBaseFeature(feat),
       this.#translatePoint(feat.boundingbox.center),
       this.#translatePoint(feat.boundingbox.maxpoint),
@@ -942,7 +954,7 @@ class TranslateV3 {
     return {
       ...superObj,
       bbox,
-      ngVolume: precomputedVol || zarrVol
+      ngVolume: precomputedVol || zarrVol || nii
     }
   }
   

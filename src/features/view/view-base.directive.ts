@@ -411,7 +411,7 @@ export class FeatureViewBase {
     ),
     this.#feature$.pipe(
       map(feat => {
-        if (isVoiData(feat)) {
+        if (isVoiData(feat) && feat["ngVolume"]) {
           return [{
             label: "Image",
             type: "volumes",

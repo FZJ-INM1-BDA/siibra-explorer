@@ -20,8 +20,7 @@ jobs:
       BUILD_TEXT: ${{ steps.set-vars-step.outputs.BUILD_TEXT }}
       SXPLR_VERSION: ${{ steps.set-vars-step.outputs.SXPLR_VERSION }}
       EXPERIMENTAL_FEATURE_FLAG: ${{ steps.set-vars-step.outputs.EXPERIMENTAL_FEATURE_FLAG }}
-      DEPLOY_FILE: ${{ steps.set-vars-step.outputs.DEPLOY_FILE }}
-      DELTA_B64: ${{ steps.set-vars-step.outputs.DELTA_B64 }}
+      UPDATE_FILES: ${{ steps.set-vars-step.outputs.UPDATE_FILES }}
       MR_TITLE: ${{ steps.set-vars-step.outputs.MR_TITLE }}
     steps:
     - uses: actions/checkout@v4
@@ -55,40 +54,47 @@ jobs:
         if [[ "$BRANCH_NAME" == 'dev' ]]
         then
 
-        echo "DEPLOY_FILE=siibra-explorer/siibra-explorer/values/dev.yaml" >> "$GITHUB_OUTPUT"
+        DEPLOY_FILE="siibra-explorer/siibra-explorer/values/dev.yaml"
+        DEPLOY_FILE2="siibra-explorer/siibra-explorer/values/eb2-frv.yaml"
         cat > /tmp/delta.yaml << EOF
         podAnnotations:
           image-digest: "h-$GIT_DIGEST"
         EOF
-        echo "DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)" >> "$GITHUB_OUTPUT"
+        DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)
+        UPDATE_FILES=$(jq -cn --arg filename2 "$DEPLOY_FILE2" --arg filename "$DEPLOY_FILE" --arg delta "$DELTA_B64" '[{"filename": $filename, "delta": $delta}, {"filename": $filename2, "delta": $delta}]')
+        echo "UPDATE_FILES=$UPDATE_FILES" >> "$GITHUB_OUTPUT"
         echo "MR_TITLE=siibra explorer [dev] $GIT_DIGEST" >> "$GITHUB_OUTPUT"
 
         fi
 
-        
+
         if [[ "$BRANCH_NAME" == 'staging' ]]
         then
 
-        echo "DEPLOY_FILE=siibra-explorer/siibra-explorer/values/rc.yaml" >> "$GITHUB_OUTPUT"
+        DEPLOY_FILE="siibra-explorer/siibra-explorer/values/rc.yaml"
         cat > /tmp/delta.yaml << EOF
         podAnnotations:
           image-digest: "h-$GIT_DIGEST"
         EOF
-        echo "DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)" >> "$GITHUB_OUTPUT"
+        DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)
+        UPDATE_FILES=$(jq -cn --arg filename "$DEPLOY_FILE" --arg delta "$DELTA_B64" '[{"filename": $filename, "delta": $delta}]')
+        echo "UPDATE_FILES=$UPDATE_FILES" >> "$GITHUB_OUTPUT"
         echo "MR_TITLE=siibra explorer [staging] $GIT_DIGEST" >> "$GITHUB_OUTPUT"
 
         fi
 
-        
+
         if [[ "$BRANCH_NAME" == 'master' ]]
         then
 
-        echo "DEPLOY_FILE=siibra-explorer/siibra-explorer/values/prod.yaml" >> "$GITHUB_OUTPUT"
+        DEPLOY_FILE="siibra-explorer/siibra-explorer/values/prod.yaml"
         cat > /tmp/delta.yaml << EOF
         image:
           tag: "$SXPLR_VERSION"
         EOF
-        echo "DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)" >> "$GITHUB_OUTPUT"
+        DELTA_B64=$(base64 -w 0 /tmp/delta.yaml)
+        UPDATE_FILES=$(jq -cn --arg filename "$DEPLOY_FILE" --arg delta "$DELTA_B64" '[{"filename": $filename, "delta": $delta}]')
+        echo "UPDATE_FILES=$UPDATE_FILES" >> "$GITHUB_OUTPUT"
         echo "MR_TITLE=siibra explorer [prod] $GIT_DIGEST" >> "$GITHUB_OUTPUT"
 
         fi
@@ -227,18 +233,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - run: |
-        DEPLOY_FILE="${{ needs.set-vars.outputs.DEPLOY_FILE }}"
-        DELTA_B64="${{ needs.set-vars.outputs.DELTA_B64 }}"
-        if [[ -z "$DEPLOY_FILE" || -z "$DELTA_B64" ]]; then
-          echo "DEPLOY_FILE or DELTA_B64 is undefined, skipping deploy"
+        UPDATE_FILES="${{ needs.set-vars.outputs.UPDATE_FILES }}"
+        if [[ -z "$UPDATE_FILES" ]]; then
+          echo "UPDATE_FILES is undefined, skipping deploy"
           exit 1
         fi
 
-        UPDATE_FILES=$(jq -cn \
-          --arg filename "$DEPLOY_FILE" \
-          --arg delta "$DELTA_B64" \
-          '[{"filename": $filename, "delta": $delta}]')
-        
         MR_TITLE="${{ needs.set-vars.outputs.MR_TITLE }}"
 
         # Accept: application/json header required to bypass anubis (anti-bot)
