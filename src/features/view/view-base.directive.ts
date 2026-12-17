@@ -1,12 +1,18 @@
 import { Directive, Inject, Input } from "@angular/core";
 import { BehaviorSubject, combineLatest, concat, forkJoin, from, merge, Observable, of } from "rxjs";
-import { catchError, debounceTime, distinctUntilChanged, map, scan, shareReplay, startWith, switchMap, tap, withLatestFrom } from "rxjs/operators";
+import { catchError, debounceTime, distinctUntilChanged, finalize, map, scan, shareReplay, startWith, switchMap, tap, withLatestFrom } from "rxjs/operators";
 import { SAPI } from "src/atlasComponents/sapi";
 import { Feature, SimpleCompoundFeature, SxplrRegion, SxplrTemplate, VoiFeature } from "src/atlasComponents/sapi/sxplrTypes";
 import { MetaV1Schema, PathReturn } from "src/atlasComponents/sapi/typeV3";
 import { isVoiData, notQuiteRight } from "../guards";
 import { DARKTHEME } from "src/util/injectionTokens";
 import { ExperimentalService } from "src/experimental/experimental.service";
+
+const BUSY_NS = {
+  RES: 'BUSY::RES',
+  PLOTLY: 'BUSY::PLOTLY',
+  DETAIL: 'BUSY::DETAIL',
+} as const
 
 type ExtraParams = Partial<{
   regions: SxplrRegion[]
@@ -326,19 +332,13 @@ export class FeatureViewBase {
   )
 
   #featureDetail$ = this.#featureId.pipe(
-    switchMap(fid => this.sapi.getV3FeatureDetailWithId(fid)),
-  )
-
-  #loadingDetail$ = this.#feature$.pipe(
-    switchMap(() => concat(
-      of(true),
-      this.#featureDetail$.pipe(
-        catchError(() => of(null)),
-        map(() => false)
+    switchMap(fid => {
+      this.setBusy(BUSY_NS.DETAIL, true)
+      return this.sapi.getV3FeatureDetailWithId(fid).pipe(
+        finalize(() => this.setBusy(BUSY_NS.DETAIL, false))
       )
-    ))
+    }),
   )
-
 
   #warnings$ = this.#feature$.pipe(
     switchMap(() => concat(
@@ -381,6 +381,7 @@ export class FeatureViewBase {
       if (!id) {
         return of(null)
       }
+      this.setBusy(BUSY_NS.PLOTLY, true)
       return concat(
         of(null),
         this.sapi.getFeaturePlot(
@@ -390,20 +391,13 @@ export class FeatureViewBase {
             ...additionalParams
           }
         ).pipe(
-          catchError(() => of(null))
+          catchError(() => of(null)),
         )
+      ).pipe(
+        finalize(() => this.setBusy(BUSY_NS.PLOTLY, false)),
       )
     }),
     shareReplay(1),
-  )
-
-  #loadingPlotly$ = this.#plotlyInput$.pipe(
-    switchMap(() => concat(
-      of(true),
-      this.#plotly$.pipe(
-        map(() => false)
-      )
-    )),
   )
 
   #viewAs$ = combineLatest([
@@ -479,8 +473,12 @@ export class FeatureViewBase {
         if (!f) {
           return of([])
         }
-        return this.getResViewAs(f)
-      })
+        this.setBusy(BUSY_NS.RES, true)
+        return this.getResViewAs(f).pipe(
+          catchError(() => of([])),
+          finalize(() => this.setBusy(BUSY_NS.RES, false),)
+        )
+      }),
     )
   ]).pipe(
     startWith([] as ViewAs[][]),
@@ -562,23 +560,17 @@ export class FeatureViewBase {
 
   #baseView$ = combineLatest([
     this.#feature$,
-    combineLatest([
-      this.#loadingDetail$,
-      this.#loadingPlotly$,
-      this.busy$,
-    ]).pipe(
-      map(flags => flags.some(f => f))
-    ),
+    this.busy$,
     this.#derivedFeatProps$
   ]).pipe(
     map(([feature, busy, { warnings, additionalLinks, downloadLink, desc, contributors }]) => {
       return {
-        featureId: feature.id,
-        name: feature.name,
-        links: feature.link,
-        category: feature.category === 'Unknown category'
+        featureId: feature?.id,
+        name: feature?.name,
+        links: feature?.link || [],
+        category: feature?.category === 'Unknown category'
           ? `Feature: other`
-          : `Feature: ${feature.category}`,
+          : `Feature: ${feature?.category}`,
         busy,
         warnings,
         additionalLinks,
