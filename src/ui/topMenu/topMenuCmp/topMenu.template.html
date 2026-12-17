@@ -24,10 +24,13 @@
     </button>
 
     <!-- signin -->
-    <div iav-fab-speed-dial-child>
-      <ng-container *ngTemplateOutlet="signinBtnTmpl">
-      </ng-container>
-    </div>
+    @if(!hideLogin){
+
+      <div iav-fab-speed-dial-child>
+        <ng-container *ngTemplateOutlet="signinBtnTmpl">
+        </ng-container>
+      </div>
+    }
 
     <!-- help one pager -->
     <div iav-fab-speed-dial-child>
@@ -53,8 +56,10 @@
     (iav-key-event)="openTmplWithDialog(aboutComponent, largeMatDialogConfig)">
 
     <!-- signin -->
-    <ng-container *ngTemplateOutlet="signinBtnTmpl">
-    </ng-container>
+    @if(!hideLogin){
+      <ng-container *ngTemplateOutlet="signinBtnTmpl">
+      </ng-container>
+    }
 
     <!-- help one pager -->
     <ng-container *ngTemplateOutlet="helpBtnTmpl">

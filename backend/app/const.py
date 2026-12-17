@@ -26,6 +26,8 @@ OVERWRITE_SPATIAL_BACKEND_ATTR = "x-spatial-backend-url"
 
 HIDE_POPUP_ATTR = "x-hide-popup"
 
+HIDE_LOGIN_ATTR = "x-hide-login"
+
 DOCUMENTATION_URL = "https://siibra-explorer.readthedocs.io/en/stable/"
 
 INPUT_FORMAT = ["nifti", "json", "swc"]

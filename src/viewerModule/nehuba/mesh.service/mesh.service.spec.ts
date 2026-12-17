@@ -111,6 +111,7 @@ describe('> mesh.service.ts', () => {
         mockStore.overrideSelector(atlasSelection.selectors.selectedTemplate, {} as any)
         mockStore.overrideSelector(atlasSelection.selectors.selectedParcellation, {} as any)
         mockStore.overrideSelector(atlasAppearance.selectors.showAllSegMeshes, false)
+        mockStore.overrideSelector(atlasAppearance.selectors.customLayers, [])
       })
 
       describe("> auxMesh defined", () => {

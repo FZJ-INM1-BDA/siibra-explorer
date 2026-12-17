@@ -20,6 +20,7 @@ import { environment } from "src/environments/environment"
 import { SHOW_EXPERIMENTAL_TOKEN } from "src/experimental/experimental.module";
 import { DestroyDirective } from "src/util/directives/destroy.directive";
 import { DOCUMENT } from "@angular/common";
+import { SXPLR_CONF_TOKEN, SxplrConf } from "src/util/constants";
 
 const THEMES = ["default", "ebrains"]
 
@@ -44,13 +45,15 @@ export class TopMenuCmp {
 
   #currentTheme$ = new BehaviorSubject<string>(null)
 
+  hideLogin = false
+
   public view$ = combineLatest([
     of(THEMES),
     this.#currentTheme$
   ]).pipe(
     map(([ allThemes, currentTheme ]) => {
       return {
-        allThemes, currentTheme
+        allThemes, currentTheme, hideLogin: this.sxplrConf?.HIDE_LOGIN
       }
     })
   )
@@ -119,9 +122,10 @@ export class TopMenuCmp {
     public bottomSheet: MatBottomSheet,
     @Inject(DOCUMENT) document: Document,
     @Optional() @Inject(SHOW_EXPERIMENTAL_TOKEN) private showXplrToggle$: Observable<boolean>,
+    @Optional() @Inject(SXPLR_CONF_TOKEN) private sxplrConf: SxplrConf
   ) {
     this.user$ = this.authService.user$
-
+    this.hideLogin = true || !!this.sxplrConf?.HIDE_LOGIN
     this.userBtnTooltip$ = this.user$.pipe(
       map(user => user
         ? `Logged in as ${(user && user.name) ? user.name : 'Unknown name'}`

@@ -45,3 +45,5 @@ ENABLE_CORS = os.getenv("ENABLE_CORS")
 PATH_TO_IP_DB = os.getenv("PATH_TO_IP_DB")
 
 INCIDENTS_ENDPOINT = os.getenv("INCIDENTS_ENDPOINT", "https://raw.githubusercontent.com/FZJ-INM1-BDA/siibra-infrastructure-incidents/refs/heads/main/incidents.json")
+
+HIDE_LOGIN = os.getenv("HIDE_LOGIN")

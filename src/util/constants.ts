@@ -146,6 +146,7 @@ export const FOCUS_VIEW_LABELS = {
 } as const
 export type SxplrConf = {
   HIDE_POPUP: boolean
+  HIDE_LOGIN: boolean
 }
 
 export const SXPLR_CONF_TOKEN = new InjectionToken<SxplrConf>("SXPLR_CONF_TOKEN")

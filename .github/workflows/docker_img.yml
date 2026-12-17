@@ -231,18 +231,18 @@ jobs:
       - build-docker-img-ebrains
       - set-vars
     runs-on: ubuntu-latest
+    env:
+      UPDATE_FILES: ${{ needs.set-vars.outputs.UPDATE_FILES }}
+      MR_TITLE: ${{ needs.set-vars.outputs.MR_TITLE }}
     steps:
     - run: |
-        UPDATE_FILES="${{ needs.set-vars.outputs.UPDATE_FILES }}"
         if [[ -z "$UPDATE_FILES" ]]; then
           echo "UPDATE_FILES is undefined, skipping deploy"
           exit 1
         fi
 
-        MR_TITLE="${{ needs.set-vars.outputs.MR_TITLE }}"
-
         # Accept: application/json header required to bypass anubis (anti-bot)
-        
+
         curl -fL -X POST \
           --header "Accept: application/json" \
           --form "token=${{ secrets.GITLAB_TRIGGER_TOKEN }}" \

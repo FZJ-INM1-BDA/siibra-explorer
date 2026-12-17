@@ -245,9 +245,11 @@ import { SeasonalModule } from './seasonal/seasonal.module';
       provide: SXPLR_CONF_TOKEN,
       useFactory: (getAttr: GetAttr) => {
         const hidePopup = getAttr(CONST.HIDE_POPUP_ATTR)
+        const hideLogin = getAttr(CONST.HIDE_LOGIN)
         return async () => {
           return {
-            HIDE_POPUP: !!hidePopup
+            HIDE_POPUP: !!hidePopup,
+            HIDE_LOGIN: !!hideLogin,
           } as SxplrConf
         }
       },

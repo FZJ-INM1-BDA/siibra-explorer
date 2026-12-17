@@ -160,6 +160,7 @@ If you do not accept the Terms & Conditions you are not permitted to access or u
     DATA_ERROR_ATTR: `data-error`,
 
     FREE_MODE: `x-sxplr-free-mode`,
+    HIDE_LOGIN: 'x-hide-login'
   }
 
   exports.QUICKTOUR_DESC ={
