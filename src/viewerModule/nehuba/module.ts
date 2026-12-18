@@ -89,15 +89,12 @@ import { UserLayerService } from "./userLayers/service";
         const cb: DragDropCallback = async ev => {
           if (ev.type === "file") {
 
-            if (!nehubaInst.getValue()) {
-              return
-            }
             const files = ev.payload.files
-            if (files.length !== 1) {
-              return
+            if (files.length === 1) {
+              await userLayerSvc.handleUserInput(files[0])
+            } else {
+              await userLayerSvc.handleUserInput(files)
             }
-            const file = files[0]
-            await userLayerSvc.handleUserInput(file)
             return
           }
 

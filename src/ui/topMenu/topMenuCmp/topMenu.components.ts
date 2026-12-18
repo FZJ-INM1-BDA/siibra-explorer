@@ -125,7 +125,7 @@ export class TopMenuCmp {
     @Optional() @Inject(SXPLR_CONF_TOKEN) private sxplrConf: SxplrConf
   ) {
     this.user$ = this.authService.user$
-    this.hideLogin = true || !!this.sxplrConf?.HIDE_LOGIN
+    this.hideLogin = !!this.sxplrConf?.HIDE_LOGIN
     this.userBtnTooltip$ = this.user$.pipe(
       map(user => user
         ? `Logged in as ${(user && user.name) ? user.name : 'Unknown name'}`

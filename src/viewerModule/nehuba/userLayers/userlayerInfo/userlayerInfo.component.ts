@@ -14,6 +14,7 @@ import { FiberUI } from "../fiber/fiber.component";
 import { TRXGroupSelector } from "src/features/trx/trxGrpSel/trxGrpSel.component";
 import { DPTRXToUIPipe } from "src/features/trx/uiUrl.pipe";
 import { ShareModule } from "src/share";
+import { GiiCmUI } from "../giiCm/giiCm.component";
 
 export type UserLayerInfoData = {
   layerName: string
@@ -43,6 +44,7 @@ export type UserLayerInfoData = {
     TRXGroupSelector,
     DPTRXToUIPipe,
     ShareModule,
+    GiiCmUI,
   ],
   schemas: [
     CUSTOM_ELEMENTS_SCHEMA,

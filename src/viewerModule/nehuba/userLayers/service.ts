@@ -45,7 +45,7 @@ const INGSVC_PTCLD = "ingsvc-ptcld://"
 const INGSVC_FIBER = "ingsvc-fiber://"
 const DP_TRX = "dp-trx://"
 type ValidProtocol = typeof SUPPORTED_PREFIX[number]
-type ValidInputTypes = File | string
+type ValidInputTypes = File | string | File[]
 
 type ProcessorOutput = {
   option?: LayerOption
@@ -160,6 +160,46 @@ export class UserLayerService implements OnDestroy {
         ...meta
       },
       cleanup: () => URL.revokeObjectURL(url)
+    }]
+  }
+
+  @RegisterSource(
+    async input => Array.isArray(input)
+      && input.length === 2
+      && input.every(i =>
+        i instanceof File
+        && (
+          i.name.endsWith(".gii")
+          || i.name.endsWith(".gii.gz")
+        )
+      )
+      && ["_hemi-L_", "_hemi-R_"].every(hemi => input.some(i => i.name.includes(hemi)))
+  )
+  async processGii(files: File[]): Promise<ProcessorOutput[]> {
+    console.log("fooooo??")
+    const hemiL = files.find(file => file.name.includes("_hemi-L_"))
+    const hemiR = files.find(file => file.name.includes("_hemi-R_"))
+    if (!hemiL || !hemiR) {
+      throw new Error(`Error parsing!`)
+    }
+    const urlL = URL.createObjectURL(hemiL)
+    const urlR = URL.createObjectURL(hemiR)
+
+    return [{
+      meta: {
+        id: 'fsaverage-map',
+        filename: '(experimental) rendering if fsaverage',
+        threesurfer: {
+          urls: {
+            urlL,
+            urlR,
+          }
+        }
+      },
+      cleanup() {
+        URL.revokeObjectURL(urlL)
+        URL.revokeObjectURL(urlR)
+      }
     }]
   }
 

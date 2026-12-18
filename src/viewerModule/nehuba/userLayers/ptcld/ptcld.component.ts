@@ -278,17 +278,18 @@ export class PtcldUI implements OnChanges{
     })
     
     showRtree$.pipe(
-      switchMap(flag => 
+      switchMap(flag =>
         flag
         ? this.#currViewportDebouncedChanged$.pipe(
             switchMap(vp => this.#ptCount$.pipe(
               map(count => {
                 return { count, vp }
               })
-            ))
+            )),
           )
         : EMPTY
-      )
+      ),
+      takeUntil(this.#ondestroy$),
     ).subscribe(async ({ vp, count }) => {
       
       if (typeof count !== "number") {

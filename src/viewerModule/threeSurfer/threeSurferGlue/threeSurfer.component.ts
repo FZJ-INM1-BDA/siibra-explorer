@@ -456,6 +456,7 @@ export class ThreeSurferGlueCmp implements IViewer<'threeSurfer'>, AfterViewInit
       })
       this.internalStateNext = next
       this.onDestroyCb.push(() => done())
+      this.onDestroyCb.push(() => (window as any)['tsViewer__meta__mesh'] = null)
     }
 
     
@@ -595,6 +596,7 @@ export class ThreeSurferGlueCmp implements IViewer<'threeSurfer'>, AfterViewInit
         mesh: threeMesh
       }
     }
+    (window as any)['tsViewer__meta__mesh'] = copiedCurrMeshRecord
     this.#lateralMeshRecord$.next(copiedCurrMeshRecord)
   }
 

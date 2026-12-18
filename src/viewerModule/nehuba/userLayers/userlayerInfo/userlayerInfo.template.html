@@ -47,6 +47,10 @@
   </ptcld-ui>
 </ng-template>
 
+<ng-template [ngIf]="data.meta?.threesurfer" let-threesurfer>
+  <giicm-ui [urls]="threesurfer.urls"></giicm-ui>
+</ng-template>
+
 <ng-template [ngIf]="data.meta?.fiber" let-fiber>
   <geomsvc-fiber
     [bucketname]="fiber.bucketname"
